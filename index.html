@@ -286,6 +286,9 @@ button:disabled{cursor:default}
 .coach{position:relative;z-index:2} /* the ring spills past the button: above the question panel and the next rows */
 .coach::before{content:'';position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--accent);pointer-events:none;animation:coach-grow 1.4s var(--ease-out) infinite,coach-out 1.4s linear infinite}
 .icon-btn.coach{background:var(--soft-accent);border-color:var(--accent-line)}
+/* the menu button calls: the rest of the screen dims around it (a shadow — taps still go through); the menu's own scrim takes over seamlessly */
+.icon-btn.coach{z-index:35;box-shadow:0 0 0 200vmax var(--scrim);animation:coach-dim .3s ease-out}
+@keyframes coach-dim{from{box-shadow:0 0 0 200vmax transparent}}
 .mrow.coach:not(.on){background:var(--soft-accent)}
 .mrow.coach{--coach-s:1.035,1.3}
 .icon-btn.coach>.i,.mrow.coach .mico .i{animation:coach-beat 1.4s ease-in-out infinite}
@@ -3108,10 +3111,12 @@ function openDrawer() {
   drawerAt = performance.now();
   creditDone = false; // the words fall again
   if (S.coach === 'menu') { S.coach = 'pick'; save(); } // the menu is found: now a file in it
+  const dimmed = $('#menuBtn').classList.contains('coach'); // the screen is already dimmed around the button
   renderMenuBody();
   coachShow();
   elDrawer.classList.add('open');
-  elScrim.classList.add('on');
+  if (dimmed) { elScrim.style.transition = 'none'; elScrim.classList.add('on'); void elScrim.offsetWidth; elScrim.style.transition = ''; } // no flash of light
+  else elScrim.classList.add('on');
   elDrawer.setAttribute('aria-hidden', 'false');
   $('#app').setAttribute('inert', '');
 }

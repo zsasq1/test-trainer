@@ -72,6 +72,17 @@ try {
   ok(!(await p.$('.tour')), 'обучения «Как заниматься» больше нет — сразу пульсирует кнопка меню');
   ok(await ring(p, '#menuBtn') === 'coach-grow, coach-out', 'кольцо расходится от кнопки меню');
   ok(await coachCount(p) === 1, 'пульсирует только она');
+  await p.waitForTimeout(400);
+  const dim = await p.evaluate(() => {
+    const b = document.getElementById('menuBtn'), cs = getComputedStyle(b), r = b.getBoundingClientRect();
+    const spread = +((cs.boxShadow.match(/(\d+(?:\.\d+)?)px\s*$/) || [])[1] || 0);
+    // что сверху в углах экрана и над текстом вопроса — затемнение тенью не перехватывает нажатия
+    const q = document.querySelector('#content .q .choice, #content .q');
+    const qr = q.getBoundingClientRect();
+    return { spread, z: cs.zIndex, covers: spread >= Math.hypot(innerWidth, innerHeight), hit: document.elementFromPoint(qr.left + 20, qr.top + qr.height / 2)?.closest('#content') != null };
+  });
+  ok(dim.covers && dim.z === '35', 'пока мигает кнопка меню, весь экран вокруг неё затемнён (тень ' + dim.spread + ' px, над панелями)');
+  ok(dim.hit, 'затемнение не мешает нажимать на вопрос');
   await shot(p, 'coach-1-menu');
   await p.click('#menuBtn');
   await p.waitForSelector('#menuBody .mrow.coach[data-act="m-set"]', { timeout: 4000 });
