@@ -264,5 +264,11 @@
     "title": "Психиатрия, медицинская психология",
     "course": 5,
     "fac": "ped"
+  },
+  {
+    "file": "2/immunologiya.json",
+    "title": "Иммунология",
+    "course": 2,
+    "fac": "lech"
   }
 ]
