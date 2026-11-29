@@ -74,15 +74,19 @@ try {
   ok(await coachCount(p) === 1, 'пульсирует только она');
   await p.waitForTimeout(400);
   const dim = await p.evaluate(() => {
-    const b = document.getElementById('menuBtn'), cs = getComputedStyle(b), r = b.getBoundingClientRect();
-    const spread = +((cs.boxShadow.match(/(\d+(?:\.\d+)?)px\s*$/) || [])[1] || 0);
-    // что сверху в углах экрана и над текстом вопроса — затемнение тенью не перехватывает нажатия
-    const q = document.querySelector('#content .q .choice, #content .q');
-    const qr = q.getBoundingClientRect();
-    return { spread, z: cs.zIndex, covers: spread >= Math.hypot(innerWidth, innerHeight), hit: document.elementFromPoint(qr.left + 20, qr.top + qr.height / 2)?.closest('#content') != null };
+    const v = document.querySelector('.coach-veil.on'), b = document.getElementById('menuBtn').getBoundingClientRect();
+    if (!v) return null;
+    const cs = getComputedStyle(v), vr = v.getBoundingClientRect();
+    const q = document.querySelector('#content .q .choice, #content .q'), qr = q.getBoundingClientRect();
+    return {
+      opacity: +cs.opacity, full: vr.width >= innerWidth && vr.height >= innerHeight, events: cs.pointerEvents,
+      center: [parseFloat(cs.getPropertyValue('--cx')), parseFloat(cs.getPropertyValue('--cy'))], btn: [b.left + b.width / 2, b.top + b.height / 2],
+      hit: document.elementFromPoint(qr.left + 20, qr.top + qr.height / 2)?.closest('#content') != null
+    };
   });
-  ok(dim.covers && dim.z === '35', 'пока мигает кнопка меню, весь экран вокруг неё затемнён (тень ' + dim.spread + ' px, над панелями)');
-  ok(dim.hit, 'затемнение не мешает нажимать на вопрос');
+  ok(dim && dim.opacity === 1 && dim.full, 'пока мигает кнопка меню, экран затемнён');
+  ok(dim && Math.abs(dim.center[0] - dim.btn[0]) <= 1 && Math.abs(dim.center[1] - dim.btn[1]) <= 1, 'у кнопки затемнение прозрачное, дальше от неё — темнее (центр круга на кнопке)');
+  ok(dim && dim.events === 'none' && dim.hit, 'затемнение не мешает нажимать на вопрос');
   await shot(p, 'coach-1-menu');
   await p.click('#menuBtn');
   await p.waitForSelector('#menuBody .mrow.coach[data-act="m-set"]', { timeout: 4000 });
@@ -94,6 +98,7 @@ try {
   ok(row.on && row.first && row.name === 'Биология', 'в меню пульсирует файл — первый в списке курса, «Биология»');
   ok(Math.abs(row.off) <= 3, 'меню само прокрутилось: файл посередине (смещение ' + row.off + ' px)');
   ok(!(await menuBtnPulses(p)), 'кнопка меню больше не пульсирует');
+  ok(!(await p.$('.coach-veil.on')), 'меню открылось — его затемнение вместо нашего');
   await shot(p, 'coach-2-file');
   // какие категории есть в файле — в таком порядке они и должны звать
   const have = await p.$$eval('#menuBody [data-act="m-cat"]', rs => rs.map(r => r.dataset.cat));
