@@ -591,11 +591,29 @@ textarea.f-in{resize:vertical;min-height:84px}
 .tc-own{max-width:100%;height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 20px;border-radius:4px;background:var(--quiet);border:1px solid var(--quiet-line);color:var(--quiet-fg);font-size:14px;font-weight:400;transition:background-color .15s ease-out}
 .tc-own:active{background:var(--quiet-h)}
 @media (hover:hover) and (pointer:fine){ .tc-go:hover{background:var(--go-h)} .tc-own:hover{background:var(--quiet-h)} }
+/* «Установите тренажёр»: a card above the bottom buttons; the rest of the screen works as usual */
+.inst{position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:45;width:min(420px,calc(100% - 16px));display:grid;grid-template-columns:44px minmax(0,1fr) 32px;grid-template-areas:"ico txt x" ". go go";column-gap:12px;row-gap:8px;align-items:center;padding:10px 6px 12px 12px;border-radius:6px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px var(--shadow),0 2px 6px var(--shadow);opacity:0;transform:translate(-50%,14px);transition:transform .32s var(--ease-out),opacity .22s ease-out}
+.inst.show{opacity:1;transform:translate(-50%,0)}
+.inst-ico{grid-area:ico;width:44px;height:44px;border-radius:10px;box-shadow:0 0 0 1px var(--line-soft)}
+.inst-txt{grid-area:txt;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:13px;line-height:1.35;color:var(--muted)}
+.inst-txt b{font-size:15px;font-weight:700;color:var(--ink)}
+.inst-go{grid-area:go;justify-self:start;height:36px;padding:0 18px;border-radius:5px;background:var(--go);border:1px solid var(--go-line);color:var(--go-fg);font-size:14.5px;font-weight:700;box-shadow:0 2px 6px -2px var(--go-shadow);transition:transform .12s var(--ease-out)}
+.inst-go:active{background:var(--go-on);transform:scale(.97)}
+.inst-x{grid-area:x;align-self:start;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--muted);font-size:16px;position:relative}
+.inst-x::after{content:'';position:absolute;inset:-6px}
+.inst-x:active{background:var(--ink-soft)}
+@media (hover:hover) and (pointer:fine){ .inst-go:hover{background:var(--go-h)} .inst-x:hover{background:var(--ink-soft)} }
+@media (prefers-reduced-motion:reduce){ .inst,.inst.show{transform:translate(-50%,0);transition:opacity .2s ease-out} }
+/* how to install by hand: numbered steps with the browser's own icons */
+.inst-steps{list-style:none;margin:0;padding:0 2px;display:flex;flex-direction:column;gap:12px}
+.inst-steps li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5}
+.inst-n{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--soft-accent);color:var(--accent);font-size:13px;font-weight:700}
+.inst-k{display:inline-flex;align-items:center;justify-content:center;vertical-align:-6px;width:26px;height:26px;margin:0 2px;border-radius:5px;background:var(--soft-accent);border:1px solid var(--accent-line);color:var(--accent);font-size:16px}
 .num-in{width:58px;height:36px;text-align:center;border-radius:5px;background:var(--bg);border:1px solid var(--line);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .num-in:focus{outline:none;border-color:var(--ink-line)}
 .num-in:disabled{opacity:.5}
 
-.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);z-index:80;max-width:calc(100% - 32px);width:max-content;padding:11px 16px;border-radius:5px;background:var(--toast-bg);color:var(--toast-fg);font-size:14px;font-weight:600;line-height:1.35;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 6px 20px var(--shadow)}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px) + var(--inst-lift,0px));transform:translate(-50%,8px);z-index:80;max-width:calc(100% - 32px);width:max-content;padding:11px 16px;border-radius:5px;background:var(--toast-bg);color:var(--toast-fg);font-size:14px;font-weight:600;line-height:1.35;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 6px 20px var(--shadow)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .busy{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:var(--scrim)}
 .busy>div{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:5px;background:var(--surface);font-weight:600;box-shadow:0 8px 30px var(--shadow)}
@@ -1907,7 +1925,28 @@ const TR = {
   "Нет связи с сервером дуэлей": ["No connection to the duel server", "لا اتصال بخادم المبارزات"],
   "Сервер дуэлей не отвечает": ["The duel server isn't answering", "خادم المبارزات لا يستجيب"],
   "Не получилось — попробуйте ещё раз": ["That didn't work — try again", "لم ينجح ذلك — حاول مرة أخرى"],
-  "Покинуть": ["Leave", "مغادرة"]
+  "Покинуть": ["Leave", "مغادرة"],
+  "Установите тренажёр": ["Install Test Trainer", "ثبّت مدرّب الاختبارات"],
+  "На весь экран и без интернета": ["Full screen, works offline", "بملء الشاشة ودون إنترنت"],
+  "Своё окно, работает без интернета": ["Its own window, works offline", "نافذة خاصة، ويعمل دون إنترنت"],
+  "Установить": ["Install", "تثبيت"],
+  "Не сейчас": ["Not now", "ليس الآن"],
+  "Тренажёр установлен": ["Test Trainer is installed", "تم تثبيت مدرّب الاختبارات"],
+  "Как установить": ["How to install", "طريقة التثبيت"],
+  "Сначала откройте сайт в Safari: меню «…» → «Открыть в Safari».": ["First open the site in Safari: the «…» menu → «Open in Safari».", "افتح الموقع أولًا في Safari: القائمة «…» ← «فتح في Safari»."],
+  "Нажмите «Поделиться» {0} в адресной строке.": ["Tap Share {0} in the address bar.", "اضغط «مشاركة» {0} في شريط العنوان."],
+  "Нажмите «Поделиться» {0} внизу экрана. Если кнопки не видно, сначала нажмите «…».": ["Tap Share {0} at the bottom of the screen. If you don't see it, tap «…» first.", "اضغط «مشاركة» {0} أسفل الشاشة. إن لم تجد الزر فاضغط «…» أولًا."],
+  "Выберите «На экран „Домой“» {0} — он ниже в списке.": ["Choose «Add to Home Screen» {0} — it's further down the list.", "اختر «إضافة إلى الشاشة الرئيسية» {0} — تجده أسفل القائمة."],
+  "Нажмите «Добавить». Значок появится на экране «Домой» — открывайте тренажёр с него.": ["Tap «Add». The icon appears on your Home Screen — open the trainer from there.", "اضغط «إضافة». ستظهر الأيقونة على الشاشة الرئيسية — افتح المدرّب منها."],
+  "Сначала откройте сайт в браузере: меню ⋮ → «Открыть в браузере».": ["First open the site in your browser: the ⋮ menu → «Open in browser».", "افتح الموقع أولًا في المتصفح: القائمة ⋮ ← «فتح في المتصفح»."],
+  "Откройте меню браузера {0} — вверху справа.": ["Open the browser menu {0} at the top right.", "افتح قائمة المتصفح {0} في الأعلى."],
+  "Выберите «Установить приложение» или «Добавить на главный экран».": ["Choose «Install app» or «Add to Home screen».", "اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»."],
+  "Подтвердите — значок появится на главном экране.": ["Confirm — the icon appears on your home screen.", "أكّد — ستظهر الأيقونة على الشاشة الرئيسية."],
+  "В меню «Файл» выберите «Добавить в Dock».": ["In the File menu, choose «Add to Dock».", "من قائمة «ملف» اختر «إضافة إلى Dock»."],
+  "Нажмите «Добавить» — тренажёр появится в Dock и в Launchpad.": ["Click «Add» — the trainer appears in the Dock and Launchpad.", "انقر «إضافة» — سيظهر المدرّب في Dock وLaunchpad."],
+  "Установить приложение": ["Install the app", "تثبيت التطبيق"],
+  "На экран «Домой» — как обычное приложение": ["To your Home Screen, like a regular app", "على الشاشة الرئيسية كتطبيق عادي"],
+  "Своё окно и значок на компьютере": ["Its own window and icon on your computer", "نافذة وأيقونة خاصة على حاسوبك"],
 };
 // T('Вопрос {0} из {1}', 3, 20) → the phrase in the chosen language, {n} filled in
 function T(s, ...a) {
@@ -3162,6 +3201,7 @@ function coachPaint() {
   const want = on && (drawerOpen || (sidebarShown() && !looking)) ? coachRow() : null;
   elMenuBody.querySelectorAll('.coach').forEach(x => { if (x !== want) x.classList.remove('coach'); });
   if (want) want.classList.add('coach');
+  instPaint(); // the install card keeps out of the hints' way
 }
 // The dimmed screen around the calling menu button (one layer on top of everything but sheets and toasts).
 let coachVeil = null;
@@ -3195,6 +3235,99 @@ function coachShow() {
     const b = elMenuBody.getBoundingClientRect(), x = r.getBoundingClientRect();
     elMenuBody.scrollTop += x.top - b.top - (b.height - x.height) / 2;
   });
+}
+/* ---------- «Установите тренажёр»: the site as an app on the home screen ----------
+   Chrome and Edge (Android, a computer) offer it themselves: beforeinstallprompt → this card → their install window.
+   Safari (iPhone, iPad, Mac) has no such call, so the card opens the steps instead. Closed with ×, the card comes
+   back in 3 days, then 7, then 30; never inside the installed app. Not over a newcomer's hints, a test or a duel. */
+const INST_KEY = 'TestTrainer.install'; // this device only: {n — times closed, until, done}
+const UA = navigator.userAgent;
+const IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ANDROID = /Android/i.test(UA);
+const IN_APP = 'TelegramWebviewProxy' in window || 'TelegramWebview' in window || /Telegram|FBAN|FBAV|Instagram|Line\/|VKClient|; wv\)/i.test(UA);
+const IOS_OTHER = IOS && /CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser/.test(UA); // Chrome and the rest on iPhone: Share is in the address bar
+const MAC_SAFARI = !IOS && /Macintosh/.test(UA) && /Version\/(1[7-9]|[2-9]\d)\./.test(UA) && /Safari\//.test(UA) && !/Chrome|Chromium|Edg\/|OPR|Firefox/.test(UA);
+const installed = () => navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(m => matchMedia('(display-mode: ' + m + ')').matches);
+let instAsk = null, instEl = null, instT = 0; // Chrome's install offer (works once), the card, its timer
+const instRead = () => { try { return JSON.parse(localStorage.getItem(INST_KEY)) || {}; } catch (e) { return {}; } };
+const instWrite = v => { try { localStorage.setItem(INST_KEY, JSON.stringify(v)); } catch (e) { /* private mode */ } };
+// how this browser installs: 'ask' — its own window; 'ios' / 'android' / 'mac' — by hand; '' — it can't, or it is the app
+function instMode() {
+  if (installed()) return '';
+  if (instAsk) return 'ask';
+  return IOS ? 'ios' : ANDROID ? 'android' : MAC_SAFARI ? 'mac' : '';
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instAsk = e; instPaint(); });
+window.addEventListener('appinstalled', () => { instAsk = null; instWrite({ ...instRead(), done: true }); instHide(); toast(T('Тренажёр установлен')); });
+function instWanted() {
+  const v = instRead();
+  return !!instMode() && !v.done && !(v.until > Date.now()) && bankStatus !== 'boot' && !onboarding() && !tour && S.coach === 'done'
+    && !Account.blocked() && !drawerOpen && !anySheet() && !S.test && !Duel.open && !document.querySelector('.busy');
+}
+// called with every render: the card waits for a calm screen, steps aside for the menu, a test or a duel
+function instPaint() {
+  if (!instWanted()) { clearTimeout(instT); instT = 0; instHide(); return; }
+  if (instEl) return instFill();
+  if (!instT) instT = setTimeout(() => { instT = 0; if (instWanted()) instShow(); }, 5000);
+}
+function instFill() {
+  if (instEl.dataset.lang === LANG) return;
+  instEl.dataset.lang = LANG;
+  instEl.setAttribute('aria-label', T('Установите тренажёр'));
+  instEl.innerHTML = `<img class="inst-ico" src="icons/icon-192.png" alt="" width="44" height="44"><div class="inst-txt"><b>${T('Установите тренажёр')}</b><span>${IOS || ANDROID ? T('На весь экран и без интернета') : T('Своё окно, работает без интернета')}</span></div><button type="button" class="inst-go" data-inst="go">${T('Установить')}</button><button type="button" class="inst-x" data-inst="x" aria-label="${T('Не сейчас')}">${I.x}</button>`;
+}
+function instShow() {
+  instEl = document.createElement('div');
+  instEl.className = 'inst';
+  instEl.setAttribute('role', 'region');
+  instFill();
+  instEl.addEventListener('click', e => { const b = e.target.closest('[data-inst]'); if (b) { if (b.dataset.inst === 'go') instGo(); else instLater(); } });
+  document.body.appendChild(instEl);
+  void instEl.offsetWidth; // slide in from where it starts
+  instEl.classList.add('show');
+  document.documentElement.style.setProperty('--inst-lift', (instEl.offsetHeight + 8) + 'px'); // toasts go above it
+}
+function instHide() {
+  const el = instEl;
+  if (!el) return;
+  instEl = null;
+  document.documentElement.style.removeProperty('--inst-lift');
+  el.classList.remove('show');
+  setTimeout(() => el.remove(), 320);
+}
+function instLater() {
+  const v = instRead(), n = (v.n || 0) + 1;
+  instWrite({ ...v, n, until: Date.now() + [3, 7, 30][Math.min(n, 3) - 1] * 864e5 });
+  instHide();
+}
+// «Установить»: the browser's own window if it has one, else the steps; the card rests for a few days either way
+async function instGo() {
+  instHide();
+  const e = instAsk;
+  if (e) {
+    instAsk = null;
+    try { await e.prompt(); const c = await e.userChoice; if (c && c.outcome === 'accepted') { instWrite({ ...instRead(), done: true }); return; } } catch (err) { /* not now */ }
+    instLater();
+    return;
+  }
+  instWrite({ ...instRead(), until: Date.now() + 3 * 864e5 });
+  instHow();
+}
+function instHow() {
+  const k = ic => `<span class="inst-k">${ic}</span>`;
+  const ADD = sv('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>');
+  const DOTS = sv('<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>', true);
+  const steps = [];
+  if (IOS) {
+    if (IN_APP) steps.push(T('Сначала откройте сайт в Safari: меню «…» → «Открыть в Safari».'));
+    steps.push(IOS_OTHER ? T('Нажмите «Поделиться» {0} в адресной строке.', k(FA_ICON.share)) : T('Нажмите «Поделиться» {0} внизу экрана. Если кнопки не видно, сначала нажмите «…».', k(FA_ICON.share)),
+      T('Выберите «На экран „Домой“» {0} — он ниже в списке.', k(ADD)), T('Нажмите «Добавить». Значок появится на экране «Домой» — открывайте тренажёр с него.'));
+  } else if (ANDROID) {
+    if (IN_APP) steps.push(T('Сначала откройте сайт в браузере: меню ⋮ → «Открыть в браузере».'));
+    steps.push(T('Откройте меню браузера {0} — вверху справа.', k(DOTS)), T('Выберите «Установить приложение» или «Добавить на главный экран».'), T('Подтвердите — значок появится на главном экране.'));
+  } else steps.push(T('В меню «Файл» выберите «Добавить в Dock».'), T('Нажмите «Добавить» — тренажёр появится в Dock и в Launchpad.'));
+  const html = `<div class="dlg"><div class="fac-head"><div class="dlg-title">${T('Как установить')}</div></div><ol class="inst-steps">${steps.map((x, i) => `<li><span class="inst-n">${i + 1}</span><span>${x}</span></li>`).join('')}</ol><button type="button" class="dlg-btn" data-s="close">${T('Понятно')}</button></div>`;
+  openSheet({ cls: 'dialog inst-how', html, onClick: (act, el, e, close) => { if (act === 'close') close(); } });
 }
 function renderMenuBody() {
   const top = elMenuBody.scrollTop;
@@ -3518,7 +3651,7 @@ function menuSettingsHTML() {
   return `<section class="msec m-set${settingsOpen ? ' open' : ''}"><button type="button" class="mrow set-toggle" data-act="m-settings" aria-expanded="${settingsOpen}" aria-controls="setBody"><span class="mico">${I.gear}</span><span class="mtxt">${T('Настройки')}</span><span class="go">${I.chevD}</span></button>
 <div class="set-body" id="setBody"><div class="set-inner"><div class="mgroup">
 ${accountRowHTML()}${isAdmin() ? `<a class="mrow" href="admin.html"><span class="mtxt">${T('Админка')}<small>${T('Онлайн и файлы курсов')}</small></span><span class="go">${I.chevR}</span></a>` : ''}<button type="button" class="mrow" data-act="m-fac"><span class="mtxt">${T('Факультет')}<small>${esc(curFac().name)}</small></span><span class="go">${I.chevR}</span></button><button type="button" class="mrow" data-act="m-lang"><span class="mtxt">${T('Язык')}<small lang="${LANG}">${langOf(LANG).name}</small></span><span class="go">${I.chevR}</span></button><button type="button" class="mrow" data-act="m-theme"><span class="mtxt">${T('Тема')}<small>${T(THEME_OPT[THEME].name)}</small></span><span class="go">${I.chevR}</span></button>
-<button type="button" class="mrow" data-act="m-tour"><span class="mtxt">${T('Подсказки')}<small>${T('Показать подсказки ещё раз')}</small></span><span class="go">${I.chevR}</span></button>
+${instMode() ? `<button type="button" class="mrow" data-act="m-install"><span class="mtxt">${T('Установить приложение')}<small>${IOS || ANDROID ? T('На экран «Домой» — как обычное приложение') : T('Своё окно и значок на компьютере')}</small></span><span class="go">${I.chevR}</span></button>` : ''}<button type="button" class="mrow" data-act="m-tour"><span class="mtxt">${T('Подсказки')}<small>${T('Показать подсказки ещё раз')}</small></span><span class="go">${I.chevR}</span></button>
 <div class="mrow static"><span class="mtxt">${T('Автопереход')}<small>${T('После верного ответа — следующий вопрос')}</small></span><button type="button" class="switch" role="switch" aria-checked="${S.autoAdvance}" data-act="toggle-auto" aria-label="${T('Автопереход')}"><span></span></button></div>
 <div class="fs-block"><div class="fs-head"><span>${T('Размер текста')}</span><span class="fs-val"><span id="fontPct">${pct}%</span>${pct !== 100 ? T('<button type="button" class="mlink" data-act="m-font-reset">Сбросить</button>') : ''}</span></div><div class="fs-row"><button type="button" class="sq-btn a-sm" data-act="m-font-dec" aria-label="${T('Мельче')}"${S.fontScale <= 0.5 ? ' disabled' : ''}>A</button><input type="range" id="fontRange" min="50" max="160" step="5" value="${pct}" aria-label="${T('Масштаб текста вопросов')}"><button type="button" class="sq-btn a-lg" data-act="m-font-inc" aria-label="${T('Крупнее')}"${S.fontScale >= 1.6 ? ' disabled' : ''}>A</button></div></div>
 </div></div></div></section>`;
@@ -4324,6 +4457,7 @@ const ACT = {
     el.setAttribute('aria-expanded', String(settingsOpen));
     if (settingsOpen) setTimeout(() => sec.scrollIntoView({ block: 'nearest', behavior: RM.matches ? 'auto' : 'smooth' }), 120);
   },
+  'm-install': () => { const was = drawerOpen; closeDrawer(); setTimeout(instGo, was ? 300 : 0); }, // still within the tap: Chrome's window may open
   'm-tour': () => {
     const wasOpen = drawerOpen;
     if (TOURS.intro.when()) { closeDrawer(); return setTimeout(() => startTour('intro'), wasOpen ? 300 : 0); } // no files yet: how to load one
