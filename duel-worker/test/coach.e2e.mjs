@@ -22,7 +22,7 @@ const errors = [];
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1280, height: 820 } };
 const ORDER = ['caseStudy', 'sortable', 'text', 'dropdown', 'single', 'multiple']; // снизу списка вверх: сначала «Кейсы»
-const LOOK = 6000; // столько даём посмотреть на вопрос, если человек ничего не нажал
+const LOOK = 2000; // столько даём посмотреть на вопрос, если человек ничего не нажал
 
 const srv = await serveStatic(ROOT, 8871);
 const browser = await pw.webkit.launch(fs.existsSync(WEBKIT) ? { executablePath: WEBKIT } : {});

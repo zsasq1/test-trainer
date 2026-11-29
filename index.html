@@ -283,7 +283,7 @@ button:disabled{cursor:default}
 .mline{display:flex;align-items:center;gap:2px}
 /* a newcomer's next step (the menu button, then a file in the menu) — «нажми на меня»: it stays lit, its icon gives
    a little beat, and a ring keeps spreading from it (grows fast, fades evenly — visible for most of the beat) */
-.coach{position:relative}
+.coach{position:relative;z-index:2} /* the ring spills past the button: above the question panel and the next rows */
 .coach::before{content:'';position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--accent);pointer-events:none;animation:coach-grow 1.4s var(--ease-out) infinite,coach-out 1.4s linear infinite}
 .icon-btn.coach{background:var(--soft-accent);border-color:var(--accent-line)}
 .mrow.coach:not(.on){background:var(--soft-accent)}
@@ -556,6 +556,9 @@ textarea.f-in{resize:vertical;min-height:84px}
 .mt-foot{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--surface);border-top:1px solid var(--line)}
 .mt-sum{text-align:center;font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .mt-start{height:52px;font-size:17px}
+.mt-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mt-modes .mt-mode{height:58px;padding:0 8px;text-align:center}
+.mt-modes .mt-mode b{font-size:16px;font-variant-numeric:normal}
 @media (max-width:360px){.mt-av{display:none}.mt-sizes{gap:6px}.mt-size b{font-size:18px}.mt-num .sq-btn{width:34px}.mt-num .num-in{width:40px}.mt-row{gap:6px}.mt-pick{gap:9px;padding-left:10px}}
 /* ---------- ready test or one's own: the admin's test as a card; «Пройти тест» big and green, «Сделать самому» small and gray ---------- */
 .sheet.tc-sheet{display:flex;flex-direction:column;overflow:hidden;padding:0}
@@ -1524,6 +1527,13 @@ const TR = {
   "Завершить текущий тест": ["Finish the current test", "إنهاء الاختبار الحالي"],
   "Сколько вопросов?": ["How many questions?", "كم عدد الأسئلة؟"],
   "Выпадут случайно из файла «{0}»": ["Picked at random from “{0}”", "ستُختار عشوائيًا من الملف «{0}»"],
+  "Те, что чаще всего попадались в настоящем тесте": ["The ones that came up most often in the real test", "الأسئلة التي ظهرت أكثر من غيرها في الاختبار الحقيقي"],
+  "Какие вопросы выпадут": ["Which questions", "أي الأسئلة"],
+  "Самые частые": ["Most frequent", "الأكثر تكرارًا"],
+  "как в настоящем тесте": ["as in the real test", "كما في الاختبار الحقيقي"],
+  "Случайные": ["Random", "عشوائية"],
+  "любые из файла": ["any from the file", "أي أسئلة من الملف"],
+  "Самые частые вопросы из настоящего теста": ["The most frequent questions of the real test", "الأسئلة الأكثر تكرارًا في الاختبار الحقيقي"],
   "Сколько вопросов": ["How many questions", "عدد الأسئلة"],
   "вопр.": ["q.", "سؤال"],
   "Все": ["All", "الكل"],
@@ -2070,7 +2080,10 @@ I.sub = { single: I.radioOn, multiple: I.boxOn, dropdown: I.cat.dropdown, sortab
 /* =========================================================
    Question bank (port of QuestionBank.swift)
    ========================================================= */
-const EMPTY_BANK = Object.freeze({ byCat: Object.fromEntries(CATS.map(c => [c, []])), byId: new Map(), total: 0, skipped: 0 });
+const EMPTY_BANK = Object.freeze({ byCat: Object.fromEntries(CATS.map(c => [c, []])), byId: new Map(), total: 0, skipped: 0, freq: false });
+// Частота: бот-сборщик пишет у задания seen_count — в скольких попытках настоящего теста оно попалось
+// (у кейса — у заголовка cluster_member). Нет поля — частота не считалась.
+const seenOf = r => (Number.isFinite(r.seen_count) && r.seen_count > 0 ? Math.floor(r.seen_count) : null);
 
 // Files made by the converter can't repeat a question as a JSON key, so repeats arrive as «… [вариант 2]».
 // Shown without it; the full key still names the question, so progress and stars stay with the right one.
@@ -2084,9 +2097,12 @@ function buildBank(raw) {
   const entries = keys.map(k => ({ prompt: k, r: raw[k] })).filter(e => e.r && typeof e.r === 'object' && !Array.isArray(e.r));
   entries.sort((a, b) => coll.compare(a.prompt, b.prompt));
   const groups = { single: [], multiple: [], dropdown: [], sortable: [], text: [] };
+  const seenByKey = new Map(), caseSeen = new Map();
   let skipped = 0;
   for (const { prompt: key, r } of entries) {
     const prompt = shownPrompt(key);
+    const seen = seenOf(r);
+    if (seen !== null) seenByKey.set(key, seen);
     const ctx = typeof r.main_text === 'string' && r.main_text.trim() ? r.main_text : null;
     const opts = Array.isArray(r.all_options) ? r.all_options.filter(o => o && typeof o === 'object') : [];
     const answers = Array.isArray(r.answers) ? r.answers.filter(a => typeof a === 'string') : [];
@@ -2120,8 +2136,13 @@ function buildBank(raw) {
         groups.text.push({ kind: 'text', id: sid('text', seed), prompt, key, context: ctx, accepted });
         break;
       }
-      case 'cluster_member':
-        break; // заголовок кейса: сами подвопросы приходят с main_text
+      case 'cluster_member': {
+        // заголовок кейса: сами подвопросы приходят с main_text; здесь только его частота
+        // (кейсы «[вариант N]» с тем же текстом сливаются в один — их частоты складываются)
+        const text = ctx || prompt;
+        if (seen !== null) caseSeen.set(text, (caseSeen.get(text) || 0) + seen);
+        break;
+      }
       default:
         skipped++;
     }
@@ -2134,9 +2155,9 @@ function buildBank(raw) {
     const subs = caseMap.get(mainText).sort((a, b) =>
       ((keyIndex.has(a.key) ? keyIndex.get(a.key) : 1e9) - (keyIndex.has(b.key) ? keyIndex.get(b.key) : 1e9)) || coll.compare(a.prompt, b.prompt));
     subs.forEach(s => inCase.add(s.id));
-    return { kind: 'case', id: sid('case', mainText), mainText, subs, category: 'caseStudy', title: firstSentence(mainText), searchSrc: [mainText].concat(subs.map(s => s.prompt)).join(' ') };
+    return { kind: 'case', id: sid('case', mainText), mainText, subs, category: 'caseStudy', title: firstSentence(mainText), searchSrc: [mainText].concat(subs.map(s => s.prompt)).join(' '), seen: caseSeen.has(mainText) ? caseSeen.get(mainText) : null };
   });
-  const tag = (list, cat, src) => list.filter(q => !inCase.has(q.id)).map(q => Object.assign(q, { category: cat, title: q.prompt, searchSrc: src(q) }));
+  const tag = (list, cat, src) => list.filter(q => !inCase.has(q.id)).map(q => Object.assign(q, { category: cat, title: q.prompt, searchSrc: src(q), seen: seenByKey.has(q.key) ? seenByKey.get(q.key) : null }));
   const choiceSrc = q => [q.context, q.prompt].concat(q.options.map(o => o.text)).filter(Boolean).join(' ');
   const byCat = {
     multiple: tag(groups.multiple, 'multiple', choiceSrc),
@@ -2148,7 +2169,11 @@ function buildBank(raw) {
   };
   const byId = new Map();
   for (const c of CATS) for (const it of byCat[c]) byId.set(it.id, it);
-  return { byCat, byId, total: all.length, skipped };
+  // Частота есть, если бот посчитал её хоть у одного задания; задание без счётчика попадалось
+  // до того, как бот начал считать, — считаем один раз (как и сам бот).
+  const freq = CATS.some(c => byCat[c].some(it => it.seen !== null));
+  if (freq) for (const c of CATS) for (const it of byCat[c]) if (it.seen === null) it.seen = 1;
+  return { byCat, byId, total: all.length, skipped, freq };
 }
 
 function searchBank(bank, query) {
@@ -2688,9 +2713,15 @@ function startTest(configs, shouldSave, { rng = null, title = '' } = {}) {
     if (!n) continue;
     // seeded: start from the ids' order, not the titles sorted by this browser, so every device draws the same
     const pool = rng ? avail.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) : avail.slice();
-    shuffle(pool, rng ? rng(c.cat) : undefined).slice(0, n).forEach(it => ids.push(it.id));
+    const freq = c.freq && bank.freq;
+    // «Самые частые»: n заданий с наибольшим seen_count (при равенстве — случайные из равных),
+    // в самом тесте — вперемешку, как на настоящем
+    const chosen = freq
+      ? shuffle(shuffle(pool, rng ? rng(c.cat) : undefined).sort((a, b) => b.seen - a.seen).slice(0, n), rng ? rng(c.cat + '|order') : undefined)
+      : shuffle(pool, rng ? rng(c.cat) : undefined).slice(0, n);
+    chosen.forEach(it => ids.push(it.id));
     points[c.cat] = Math.max(0, c.points | 0);
-    saved.push({ cat: c.cat, count: n, points: points[c.cat] });
+    saved.push(freq ? { cat: c.cat, count: n, points: points[c.cat], freq: true } : { cat: c.cat, count: n, points: points[c.cat] });
   }
   if (!ids.length) return false;
   if (shouldSave) {
@@ -3107,7 +3138,7 @@ function closeDrawer() {
    the menu is already on screen, so its rows pulse straight away. Not during a test or a duel.
    «Подсказки» in the settings starts them over. */
 const COACH_CATS = ['caseStudy', 'sortable', 'text', 'dropdown', 'single', 'multiple'];
-const COACH_LOOK = 6000; // ms to look at a question before the next hint calls
+const COACH_LOOK = 2000; // ms to look at a question before the next hint calls
 let coachLook = 0, coachT = 0; // until when the person is looking (performance.now())
 // The next category to call, or '' — nothing left in this file (or it isn't open yet).
 function coachCat() {
@@ -3425,7 +3456,7 @@ function menuTestHTML() {
     h += `<button type="button" class="mrow test-on" data-act="m-close"><span class="mico">${I.play}</span><span class="mtxt">${T('Продолжить тест')}<small>${T('Вопрос {0} из {1}', Math.min(S.index + 1, n), n)}, ${testEarned()}/${tot} ${plural(tot, 'балл', 'балла', 'баллов')}</small></span><span class="mico">${I.chevR}</span></button>`;
     h += `<button type="button" class="mrow" data-act="m-maketest"><span class="mico">${I.test}</span><span class="mtxt">${T('Новый тест')}<small>${T('Или завершить текущий')}</small></span><span class="mico">${I.chevR}</span></button>`;
   } else {
-    h += `<button type="button" class="mrow box" data-act="m-maketest"><span class="mico">${I.test}</span><span class="mtxt">${T('Сделать тест')}<small>${readyTest() ? T('Готовый тест или свой') : T('Случайные вопросы, как на экзамене')}</small></span><span class="mico">${I.chevR}</span></button>`;
+    h += `<button type="button" class="mrow box" data-act="m-maketest"><span class="mico">${I.test}</span><span class="mtxt">${T('Сделать тест')}<small>${readyTest() ? T('Готовый тест или свой') : bank.freq ? T('Самые частые вопросы из настоящего теста') : T('Случайные вопросы, как на экзамене')}</small></span><span class="mico">${I.chevR}</span></button>`;
   }
   for (const t of S.savedTests.filter(t => SETS.some(s => s.id === t.setId))) { // not another faculty's files
     const n = t.configs.reduce((a, c) => a + c.count, 0), pts = t.configs.reduce((a, c) => a + c.count * c.points, 0);
@@ -3892,7 +3923,8 @@ function openMakeTest() {
   const kinds = CATS.filter(c => avail(c) > 0);
   if (!kinds.length) return toast(T('В этом файле нет вопросов'));
   const last = S.mtLast && typeof S.mtLast === 'object' ? S.mtLast : {};
-  const st = { size: 20, on: {}, counts: {}, points: {}, order: kinds.slice(), more: false };
+  // freq: «Самые частые» — только если в файле есть частота; по умолчанию включено, дальше — как выбрали в прошлый раз
+  const st = { size: 20, on: {}, counts: {}, points: {}, order: kinds.slice(), more: false, freq: bank.freq && last.freq !== false };
   if (Array.isArray(last.order)) st.order = last.order.filter(c => kinds.includes(c)).concat(kinds.filter(c => !last.order.includes(c)));
   kinds.forEach(c => {
     st.on[c] = !(Array.isArray(last.off) && last.off.includes(c));
@@ -3939,7 +3971,12 @@ function openMakeTest() {
       h += `<div class="mt-now"><div><b>${T('Сейчас идёт тест')}</b> — ${T('вопрос {0} из {1}. Новый тест заменит его.', Math.min(S.index + 1, n), n)}</div><button type="button" class="mt-end" data-s="end">${T('Завершить текущий тест')}</button></div>`;
     }
     // 1. how many
-    h += `<section class="mt-sec">${head(1, T('Сколько вопросов?'), T('Выпадут случайно из файла «{0}»', esc(setTitle(curSet()))))}<div class="mt-sizes" role="radiogroup" aria-label="${T('Сколько вопросов')}">`;
+    h += `<section class="mt-sec">${head(1, T('Сколько вопросов?'), st.freq ? T('Те, что чаще всего попадались в настоящем тесте') : T('Выпадут случайно из файла «{0}»', esc(setTitle(curSet()))))}`;
+    if (bank.freq) {
+      const mode = (m, on, t, sub) => `<button type="button" class="mt-size mt-mode${on ? ' on' : ''}" data-s="mode" data-m="${m}" role="radio" aria-checked="${on}"><b>${t}</b><small>${sub}</small></button>`;
+      h += `<div class="mt-modes" role="radiogroup" aria-label="${T('Какие вопросы выпадут')}">${mode('freq', st.freq, T('Самые частые'), T('как в настоящем тесте'))}${mode('rand', !st.freq, T('Случайные'), T('любые из файла'))}</div>`;
+    }
+    h += `<div class="mt-sizes" role="radiogroup" aria-label="${T('Сколько вопросов')}">`;
     for (const n of MT_SIZES) h += `<button type="button" class="mt-size${st.size === n ? ' on' : ''}" data-s="size" data-n="${n}" role="radio" aria-checked="${st.size === n}"${n > max ? ' disabled' : ''}><b>${n}</b><small>${T('вопр.')}</small></button>`;
     h += `<button type="button" class="mt-size${st.size === 'all' ? ' on' : ''}" data-s="size" data-n="all" role="radio" aria-checked="${st.size === 'all'}"><b>${T('Все')}</b><small>${max}</small></button></div></section>`;
     // 2. which kinds
@@ -3974,10 +4011,12 @@ function openMakeTest() {
         const [q] = totals();
         if (!q) return;
         S.mtLast = { size: st.size, off: kinds.filter(x => !st.on[x]), counts: { ...st.counts }, points: { ...st.points }, order: st.order.slice() };
-        if (startTest(picked().map(cat => ({ cat, count: st.counts[cat], points: st.points[cat] })), true)) { close(); closeDrawer(); renderAll(); toast(T('Тест начат: {0}', qw(currentItems().length))); }
+        if (bank.freq) S.mtLast.freq = st.freq; // в файле без частоты выбор не трогаем
+        if (startTest(picked().map(cat => (st.freq ? { cat, count: st.counts[cat], points: st.points[cat], freq: true } : { cat, count: st.counts[cat], points: st.points[cat] })), true)) { close(); closeDrawer(); renderAll(); toast(T('Тест начат: {0}', qw(currentItems().length))); }
         return;
       }
       if (id === 'size') { st.size = el.dataset.n === 'all' ? 'all' : +el.dataset.n; spread(); }
+      if (id === 'mode') st.freq = el.dataset.m === 'freq';
       if (id === 'pick') {
         if (st.on[c] && picked().length === 1) return toast(T('Нужен хотя бы один вид вопросов'));
         st.on[c] = !st.on[c];
@@ -4013,13 +4052,13 @@ function openMakeTest() {
       n.querySelector('[data-s$="-"]').disabled = v <= 0;
       n.querySelector('[data-s$="+"]').disabled = v >= max;
     });
-    body.querySelectorAll('.mt-size').forEach(b => { const on = String(st.size) === b.dataset.n; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    body.querySelectorAll('.mt-sizes .mt-size').forEach(b => { const on = String(st.size) === b.dataset.n; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
   };
   function draw() {
-    const t = body.scrollTop, f = document.activeElement, key = f && f.dataset && body.contains(f) ? f.dataset.s + '|' + (f.dataset.cat || f.dataset.n || '') : '';
+    const t = body.scrollTop, f = document.activeElement, key = f && f.dataset && body.contains(f) ? f.dataset.s + '|' + (f.dataset.cat || f.dataset.n || f.dataset.m || '') : '';
     body.innerHTML = bodyHTML();
     body.scrollTop = t;
-    if (key) { const [s1, s2] = key.split('|'); const b = [...body.querySelectorAll(`[data-s="${s1}"]`)].find(x => (x.dataset.cat || x.dataset.n || '') === s2); if (b && !b.disabled) b.focus({ preventScroll: true }); }
+    if (key) { const [s1, s2] = key.split('|'); const b = [...body.querySelectorAll(`[data-s="${s1}"]`)].find(x => (x.dataset.cat || x.dataset.n || x.dataset.m || '') === s2); if (b && !b.disabled) b.focus({ preventScroll: true }); }
     sync();
   }
   body.addEventListener('input', e => {
