@@ -1,6 +1,8 @@
-// Подсказки новичку, в настоящем WebKit: после языка, факультета, курса и обучения пульсирует кнопка меню,
-// в меню — файл с вопросами; выбрал файл — подсказки больше не появляются. На компьютере меню и так на экране —
-// сразу пульсирует файл. Тем, кто заходил раньше, подсказки не показываются; «Обучение» включает их снова.
+// Подсказки новичку, в настоящем WebKit. Обучения «Как заниматься» больше нет — вместо него пульсирующие подсказки:
+// после языка, факультета и курса пульсирует кнопка меню, в меню — файл; выбрал файл — меню закрылось, посмотрел
+// вопрос — снова кнопка меню, а в меню категория: «Кейсы», потом «Правильный порядок» и так далее, пока он не откроет
+// все типы вопросов. На компьютере меню и так на экране — пульсируют сразу строки в нём. Тем, кто заходил раньше,
+// подсказки не показываются; «Подсказки» в настройках включают их снова.
 // Запуск (сначала python3 собрать.py): NODE_PATH=<playwright-core> npm run test:coach
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -19,6 +21,8 @@ const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(S
 const errors = [];
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1280, height: 820 } };
+const ORDER = ['caseStudy', 'sortable', 'text', 'dropdown', 'single', 'multiple']; // снизу списка вверх: сначала «Кейсы»
+const LOOK = 6000; // столько даём посмотреть на вопрос, если человек ничего не нажал
 
 const srv = await serveStatic(ROOT, 8871);
 const browser = await pw.webkit.launch(fs.existsSync(WEBKIT) ? { executablePath: WEBKIT } : {});
@@ -33,69 +37,108 @@ async function visit(opt, stored, extra = {}) {
   p.ctx = ctx;
   return p;
 }
-// a newcomer: language, faculty, year — then the tour offers itself
-const openFile = p => p.evaluate(() => JSON.parse(localStorage.getItem('TestTrainer.web.v1') || '{}').setId || '');
+const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem('TestTrainer.web.v1') || '{}'));
+// state is saved with a short delay: wait until it says what we expect (or give up after 3 s)
+const savedSoon = (p, fn) => p.waitForFunction(f => { try { return new Function('s', 'return ' + f)(JSON.parse(localStorage.getItem('TestTrainer.web.v1') || '{}')); } catch (e) { return false; } }, fn, { timeout: 3000 }).then(() => true, () => false);
+// a newcomer: language, faculty, year
 async function newcomer(p, c = 3, check) {
   await p.locator('.sheet .fac-list > *').first().click();
   await p.locator('.sheet .fac-list > *').first().click();
   await p.waitForSelector('.sheet .yr-opt'); await p.waitForTimeout(400);
   if (check) await check();
   await p.locator(`.sheet .yr-opt[data-c="${c}"]`).click();
-  await p.waitForSelector('.tour.on', { timeout: 8000 });
+  await p.waitForSelector('#content .q', { timeout: 8000 });
 }
 const ring = (p, sel) => p.$eval(sel, el => getComputedStyle(el, '::before').animationName).catch(() => '');
 const coachCount = p => p.evaluate(() => document.querySelectorAll('.coach').length);
+const menuBtnPulses = p => p.$('#menuBtn.coach').then(Boolean);
+const pulsingCat = p => p.evaluate(() => { const r = document.querySelector('#menuBody .mrow.coach[data-act="m-cat"]'); return r ? r.dataset.cat : ''; });
+const inView = p => p.evaluate(() => {
+  const r = document.querySelector('#menuBody .mrow.coach'), b = document.getElementById('menuBody').getBoundingClientRect(), x = r.getBoundingClientRect();
+  return x.top >= b.top - 1 && x.bottom <= b.bottom + 1;
+});
+const drawerOpen = p => p.$eval('#drawer', d => d.classList.contains('open'));
 
 try {
   console.log('1. Телефон: новичок');
   const p = await visit(PHONE);
   await newcomer(p, 1, async () => {
     const st = await p.evaluate(() => ({ q: !!document.querySelector('#content .q'), bar: document.querySelector('.topbar').textContent.replace(/\s+/g, ' ').trim() }));
-    ok(!st.q && !/Топка|Вопрос №/.test(st.bar), 'пока выбирают курс, никакой файл не открыт (раньше под окном была «Топка»)');
+    ok(!st.q && !/Топка|Вопрос №/.test(st.bar), 'пока выбирают курс, никакой файл не открыт');
   });
-  ok(await openFile(p) === 'bundle.1/biologiya', 'выбрал 1 курс — открылся первый файл его списка, «Биология»');
-  ok(await coachCount(p) === 0, 'пока идёт обучение — ничего не пульсирует');
-  await p.click('.tour [data-tour="back"]');
+  ok(await savedSoon(p, "s.setId === 'bundle.1/biologiya'"), 'выбрал 1 курс — открылся первый файл его списка, «Биология»');
   await p.waitForSelector('#menuBtn.coach', { timeout: 4000 });
-  ok(await ring(p, '#menuBtn') === 'coach-grow, coach-out', 'после обучения пульсирует кнопка меню — кольцо расходится от неё');
+  await p.waitForTimeout(1200);
+  ok(!(await p.$('.tour')), 'обучения «Как заниматься» больше нет — сразу пульсирует кнопка меню');
+  ok(await ring(p, '#menuBtn') === 'coach-grow, coach-out', 'кольцо расходится от кнопки меню');
   ok(await coachCount(p) === 1, 'пульсирует только она');
-  await p.waitForTimeout(500); await shot(p, 'coach-1-menu');
+  await shot(p, 'coach-1-menu');
   await p.click('#menuBtn');
   await p.waitForSelector('#menuBody .mrow.coach[data-act="m-set"]', { timeout: 4000 });
   await p.waitForTimeout(500);
   const row = await p.evaluate(() => {
     const r = document.querySelector('#menuBody .mrow.coach'), b = document.getElementById('menuBody').getBoundingClientRect(), x = r.getBoundingClientRect();
-    const first = document.querySelector('#m-files [data-act="m-set"]');
-    return { name: r.textContent.trim(), on: r.classList.contains('on'), first: first === r, off: Math.round((x.top + x.height / 2) - (b.top + b.height / 2)), menu: document.getElementById('menuBtn').classList.contains('coach') };
+    return { name: r.textContent.trim(), on: r.classList.contains('on'), first: document.querySelector('#m-files [data-act="m-set"]') === r, off: Math.round((x.top + x.height / 2) - (b.top + b.height / 2)) };
   });
-  console.log('    ', JSON.stringify(row));
-  ok(row.on && row.first && row.name === 'Биология', 'в меню пульсирует файл — первый в списке курса и открытый сейчас, «Биология»');
-  ok(Math.abs(row.off) <= 3, 'меню само прокрутилось так, что этот файл ровно посередине (смещение ' + row.off + ' px)');
-  ok(!row.menu, 'кнопка меню больше не пульсирует');
-  ok(await ring(p, '#menuBody .mrow.coach') === 'coach-grow, coach-out', 'у файла то же расходящееся кольцо');
+  ok(row.on && row.first && row.name === 'Биология', 'в меню пульсирует файл — первый в списке курса, «Биология»');
+  ok(Math.abs(row.off) <= 3, 'меню само прокрутилось: файл посередине (смещение ' + row.off + ' px)');
+  ok(!(await menuBtnPulses(p)), 'кнопка меню больше не пульсирует');
   await shot(p, 'coach-2-file');
-  await p.click('#closeBtn');
-  await p.waitForTimeout(400);
-  ok(await coachCount(p) === 0, 'закрыл меню, не выбрав файл, — кнопка меню уже не пульсирует (её нашли)');
-  await p.click('#menuBtn');
-  await p.waitForSelector('#menuBody .mrow.coach', { timeout: 4000 });
-  ok(true, 'открыл меню снова — файл всё ещё зовёт');
-  await p.waitForTimeout(400);
-  ok(await p.evaluate(() => { const b = document.getElementById('menuBody').getBoundingClientRect(), x = document.querySelector('#menuBody .mrow.coach').getBoundingClientRect(); return Math.abs((x.top + x.height / 2) - (b.top + b.height / 2)) <= 3; }), 'и снова посередине');
+  // какие категории есть в файле — в таком порядке они и должны звать
+  const have = await p.$$eval('#menuBody [data-act="m-cat"]', rs => rs.map(r => r.dataset.cat));
+  const start = (await saved(p)).category || 'multiple';
+  const expect = ORDER.filter(c => have.includes(c) && c !== start);
+  console.log('     категории в файле:', have.join(', '), '| открыта:', start, '| ждём по очереди:', expect.join(' → '));
+  ok(expect[0] === 'caseStudy' && expect[1] === 'sortable', 'по очереди: сначала «Кейсы», потом «Правильный порядок»');
+
   await p.click('#menuBody .mrow.coach');
-  await p.waitForTimeout(600);
-  ok(await coachCount(p) === 0, 'нажал на файл — подсказки закончились');
+  await p.waitForTimeout(500);
+  ok(!(await drawerOpen(p)), 'нажал на файл — меню закрылось, видно вопрос');
+  ok(await coachCount(p) === 0, 'пока он смотрит на вопрос, ничего не пульсирует');
+  await p.waitForTimeout(LOOK);
+  ok(await menuBtnPulses(p), 'посмотрел — снова пульсирует кнопка меню');
+
+  const order = [];
+  for (let k = 0; k < expect.length; k++) {
+    await p.click('#menuBtn');
+    await p.waitForTimeout(500);
+    const c = await pulsingCat(p);
+    order.push(c);
+    if (k === 0) {
+      ok(c === 'caseStudy', 'в меню пульсирует категория «Кейсы»');
+      ok(await inView(p), 'и она на экране');
+      ok(!(await menuBtnPulses(p)) && await coachCount(p) === 1, 'пульсирует только она');
+      await shot(p, 'coach-3-cases');
+    }
+    if (!c) break;
+    await p.click(`#menuBody .mrow.coach[data-cat="${c}"]`);
+    await p.waitForTimeout(500);
+    if (k === 0) {
+      ok(!(await drawerOpen(p)) && await savedSoon(p, "s.category === 'caseStudy'"), 'нажал — открылись кейсы, меню закрылось');
+      ok(await coachCount(p) === 0, 'пока он смотрит кейс, ничего не пульсирует');
+      await p.click('[data-act="reveal"]');
+      await p.waitForTimeout(300);
+      ok(await menuBtnPulses(p), '«Подглядеть» — посмотрел, кнопка меню снова пульсирует, не дожидаясь');
+    } else if (k < expect.length - 1) {
+      await p.click('[data-act="reveal"]');
+      await p.waitForTimeout(300);
+    }
+  }
+  console.log('     звали по очереди:', order.join(' → '));
+  ok(JSON.stringify(order) === JSON.stringify(expect), 'категории звали по одной, в нужном порядке, все до одной');
+  await p.waitForTimeout(LOOK + 300);
+  ok(await coachCount(p) === 0 && await savedSoon(p, "s.coach === 'done'"), 'открыл последнюю — подсказки закончились');
   await p.reload(); await p.waitForSelector('#content .q'); await p.waitForTimeout(1200);
   ok(await coachCount(p) === 0, 'после перезагрузки их тоже нет');
 
-  console.log('\n2. «Обучение» в настройках включает подсказки снова');
+  console.log('\n2. «Подсказки» в настройках включают их снова');
   await p.click('#menuBtn'); await p.waitForTimeout(400);
   await p.click('[data-act="m-settings"]'); await p.waitForTimeout(300);
+  ok(await p.$eval('[data-act="m-tour"]', b => b.textContent.includes('Подсказки')), 'пункт называется «Подсказки»');
   await p.click('[data-act="m-tour"]');
-  await p.waitForSelector('.tour.on', { timeout: 4000 });
-  await p.click('.tour [data-tour="back"]');
   await p.waitForSelector('#menuBtn.coach', { timeout: 4000 });
-  ok(true, 'после обучения снова пульсирует кнопка меню');
+  ok(!(await p.$('.tour')) && !(await drawerOpen(p)), 'меню закрылось, обучения нет, пульсирует кнопка меню');
+  ok(await savedSoon(p, "s.coach === 'menu' && !s.coachSeen.length"), 'всё с начала: кнопка, файл, категории');
   await p.ctx.close();
 
   console.log('\n3. Кто уже заходил на сайт — без подсказок');
@@ -106,31 +149,40 @@ try {
   ok(await coachCount(old) === 0, 'и в меню ничего не пульсирует');
   await old.ctx.close();
 
-  console.log('\n4. Компьютер: меню слева уже открыто — сразу пульсирует файл');
+  console.log('\n4. Компьютер: меню слева уже открыто — пульсируют строки в нём');
   const d = await visit(DESK);
   await newcomer(d);
-  await d.click('.tour [data-tour="back"]');
   await d.waitForSelector('#menuBody .mrow.coach[data-act="m-set"]', { timeout: 4000 });
-  ok(!(await d.$('#menuBtn.coach')), 'кнопка меню спрятана и не пульсирует — меню и так на экране');
-  await d.waitForTimeout(500); await shot(d, 'coach-3-desktop');
+  ok(!(await d.$('#menuBtn.coach')), 'сразу пульсирует файл, кнопка меню — нет');
+  await d.waitForTimeout(500); await shot(d, 'coach-4-desktop');
   await d.click('#menuBody .mrow.coach');
   await d.waitForTimeout(500);
-  ok(await coachCount(d) === 0, 'нажал на файл — подсказки закончились');
+  ok(await coachCount(d) === 0, 'нажал на файл — пока смотрит вопрос, ничего не пульсирует');
+  await d.click('[data-act="reveal"]');
+  await d.waitForSelector('#menuBody .mrow.coach[data-act="m-cat"]', { timeout: 3000 });
+  ok(await pulsingCat(d) === 'caseStudy' && !(await d.$('#menuBtn.coach')), 'посмотрел — в меню слева пульсирует «Кейсы»');
+  await d.click('#menuBody .mrow.coach');
+  await d.waitForTimeout(400);
+  ok(await coachCount(d) === 0, 'открыл кейсы — снова даём посмотреть');
+  await d.click('[data-act="reveal"]');
+  await d.waitForSelector('#menuBody .mrow.coach[data-act="m-cat"]', { timeout: 3000 });
+  ok(await pulsingCat(d) === 'sortable', 'потом — «Правильный порядок»');
   await d.ctx.close();
 
   console.log('\n5. «Уменьшить движение»: кольцо не расходится, а мягко мигает на месте');
   const r = await visit(PHONE, null, { reducedMotion: 'reduce' });
   await newcomer(r);
-  await r.click('.tour [data-tour="back"]');
   await r.waitForSelector('#menuBtn.coach', { timeout: 4000 });
   ok(await ring(r, '#menuBtn') === 'coach-fade', 'анимация — только прозрачность (coach-fade)');
   ok(!(await r.evaluate(() => [...window.__trMiss].length)), 'все строки переведены');
   await r.ctx.close();
   ok(!errors.length, 'ошибок JavaScript нет' + (errors.length ? ': ' + JSON.stringify(errors) : ''));
 } catch (e) {
-  failed++; console.log('  ✗ ' + (e && e.stack || e));
+  failed++;
+  console.log('  ✗ ' + (e && e.stack || e));
 } finally {
-  await browser.close(); await srv.close();
+  await browser.close();
+  await srv.close();
 }
 console.log(`\n${passed} прошло, ${failed} не прошло`);
 process.exit(failed ? 1 : 0);
