@@ -2704,8 +2704,9 @@ const testTotal = () => currentItems().reduce((a, it) => a + pointsFor(it), 0);
 const testEarned = () => currentItems().reduce((a, it) => a + (rec(it.id).checked && isCorrect(it) ? pointsFor(it) : 0), 0);
 // rng (optional): cat → a random function, for the questions picked of that kind — a ready test that is the same
 // for everybody passes a seeded one. title (optional): the ready test's name, shown in the title line.
-function startTest(configs, shouldSave, { rng = null, title = '' } = {}) {
-  const ids = [], points = {}, saved = [];
+// A test is not kept anywhere once it ends: nothing goes to a «saved tests» list.
+function startTest(configs, { rng = null, title = '' } = {}) {
+  const ids = [], points = {};
   for (const c of configs) {
     if (!(c.count > 0)) continue;
     const avail = bank.byCat[c.cat] || [];
@@ -2721,14 +2722,8 @@ function startTest(configs, shouldSave, { rng = null, title = '' } = {}) {
       : shuffle(pool, rng ? rng(c.cat) : undefined).slice(0, n);
     chosen.forEach(it => ids.push(it.id));
     points[c.cat] = Math.max(0, c.points | 0);
-    saved.push(freq ? { cat: c.cat, count: n, points: points[c.cat], freq: true } : { cat: c.cat, count: n, points: points[c.cat] });
   }
   if (!ids.length) return false;
-  if (shouldSave) {
-    let k = S.savedTests.length + 1;
-    while (S.savedTests.some(t => t.title === T('Тест {0}', k))) k++;
-    S.savedTests.unshift({ id: sid('saved-test', S.setId + '|' + k + '|' + Date.now()), title: T('Тест {0}', k), setId: S.setId, setTitle: setTitle(curSet()), configs: saved, createdAt: Date.now() });
-  }
   remember();
   S.test = { setId: S.setId, ids, points };
   if (title) S.test.title = String(title);
@@ -3458,10 +3453,6 @@ function menuTestHTML() {
   } else {
     h += `<button type="button" class="mrow box" data-act="m-maketest"><span class="mico">${I.test}</span><span class="mtxt">${T('Сделать тест')}<small>${readyTest() ? T('Готовый тест или свой') : bank.freq ? T('Самые частые вопросы из настоящего теста') : T('Случайные вопросы, как на экзамене')}</small></span><span class="mico">${I.chevR}</span></button>`;
   }
-  for (const t of S.savedTests.filter(t => SETS.some(s => s.id === t.setId))) { // not another faculty's files
-    const n = t.configs.reduce((a, c) => a + c.count, 0), pts = t.configs.reduce((a, c) => a + c.count * c.points, 0);
-    h += `<div class="mline"><button type="button" class="mrow" data-act="m-saved" data-id="${esc(t.id)}"><span class="mico">${I.play}</span><span class="mtxt">${esc(t.title)}<small>${esc(t.setTitle)}, ${T('{0} вопр.', n)}, ${pts} ${plural(pts, 'балл', 'балла', 'баллов')}</small></span></button><button type="button" class="mx" data-act="m-saved-del" data-id="${esc(t.id)}" aria-label="${T('Удалить «{0}»', esc(t.title))}">${I.trash}</button></div>`;
-  }
   return h + '</section>';
 }
 function menuFilesHTML() {
@@ -4012,7 +4003,7 @@ function openMakeTest() {
         if (!q) return;
         S.mtLast = { size: st.size, off: kinds.filter(x => !st.on[x]), counts: { ...st.counts }, points: { ...st.points }, order: st.order.slice() };
         if (bank.freq) S.mtLast.freq = st.freq; // в файле без частоты выбор не трогаем
-        if (startTest(picked().map(cat => (st.freq ? { cat, count: st.counts[cat], points: st.points[cat], freq: true } : { cat, count: st.counts[cat], points: st.points[cat] })), true)) { close(); closeDrawer(); renderAll(); toast(T('Тест начат: {0}', qw(currentItems().length))); }
+        if (startTest(picked().map(cat => (st.freq ? { cat, count: st.counts[cat], points: st.points[cat], freq: true } : { cat, count: st.counts[cat], points: st.points[cat] })))) { close(); closeDrawer(); renderAll(); toast(T('Тест начат: {0}', qw(currentItems().length))); }
         return;
       }
       if (id === 'size') { st.size = el.dataset.n === 'all' ? 'all' : +el.dataset.n; spread(); }
@@ -4119,7 +4110,7 @@ function openTestChoice() {
     if (S.setId !== setId || !bankReady()) return sh.close();
     // the same for everybody: each kind is drawn by its own generator from the admin's seed
     const rng = t.same ? cat => seededRng(cyrb53(cat, t.seed)) : null;
-    if (startTest(t.parts, false, { rng, title: t.title })) { sh.close(); closeDrawer(); renderAll(); toast(T('Тест начат: {0}', qw(currentItems().length))); }
+    if (startTest(t.parts, { rng, title: t.title })) { sh.close(); closeDrawer(); renderAll(); toast(T('Тест начат: {0}', qw(currentItems().length))); }
   });
 }
 
@@ -4294,20 +4285,6 @@ const ACT = {
     save(); renderAll();
   },
   'm-maketest': () => (readyTest() ? openTestChoice() : openMakeTest()),
-  'm-saved': async el => {
-    const t = S.savedTests.find(x => x.id === el.dataset.id);
-    if (!t) return;
-    if (!SETS.some(s => s.id === t.setId)) return toast(T('Файл этого теста удалён'));
-    if (S.setId !== t.setId) { selectSet(t.setId); render(); await loadingPromise; }
-    if (!bankReady()) return toast(T('Файл теста не открылся'));
-    if (startTest(t.configs, false)) { closeDrawer(); renderAll(); toast(t.title + ': ' + currentItems().length + ' ' + plural(currentItems().length, 'вопрос', 'вопроса', 'вопросов')); }
-  },
-  'm-saved-del': async el => {
-    const t = S.savedTests.find(x => x.id === el.dataset.id);
-    if (!t) return;
-    const r = await dialog({ title: T('Удалить «{0}»?', t.title), buttons: [{ id: 'cancel', label: T('Отмена') }, { id: 'ok', label: T('Удалить'), kind: 'danger' }] });
-    if (r.id === 'ok') { S.savedTests = S.savedTests.filter(x => x.id !== t.id); save(); renderMenuBody(); }
-  },
   'm-result': el => { selectItem(el.dataset.cat, el.dataset.id); elSearch.value = ''; closeDrawer(); render(); },
   'm-font-dec': () => setFont(S.fontScale - 0.1),
   'm-font-inc': () => setFont(S.fontScale + 0.1),
@@ -5559,7 +5536,8 @@ function normalizeState(st) {
   if (!CATS.includes(S.category)) S.category = 'multiple';
   S.fontScale = clamp(+S.fontScale || 1, 0.5, 1.6);
   ['indexByScope', 'answers', 'starred', 'customSubs', 'titles', 'results', 'tour'].forEach(k => { if (!S[k] || typeof S[k] !== 'object' || Array.isArray(S[k])) S[k] = {}; });
-  ['savedTests', 'sets', 'hiddenBundled'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
+  ['sets', 'hiddenBundled'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
+  S.savedTests = []; // tests are no longer saved: the ones kept before go away too
   if (S.test && (!Array.isArray(S.test.ids) || !S.test.points)) S.test = null;
   // Saved before faculties existed (no «fac» at all) = Лечебное дело, which is everything uploaded until then.
   // A newcomer's state can be saved before the choice, with fac: '' — that still means «not chosen yet».
