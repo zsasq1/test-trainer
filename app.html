@@ -264,6 +264,19 @@ button:disabled{cursor:default}
 .msec-note{margin:0;padding:6px 4px;font-size:15px;color:var(--muted)}
 .m-note{margin:0 4px 4px;font-size:13px;line-height:1.35;color:var(--muted)}
 .mline{display:flex;align-items:center;gap:2px}
+/* a newcomer's next step (the menu button, then a file in the menu) — «нажми на меня»: it stays lit, its icon gives
+   a little beat, and a ring keeps spreading from it (grows fast, fades evenly — visible for most of the beat) */
+.coach{position:relative}
+.coach::before{content:'';position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--accent);pointer-events:none;animation:coach-grow 1.4s var(--ease-out) infinite,coach-out 1.4s linear infinite}
+.icon-btn.coach{background:var(--soft-accent);border-color:var(--accent-line)}
+.mrow.coach:not(.on){background:var(--soft-accent)}
+.mrow.coach{--coach-s:1.035,1.3}
+.icon-btn.coach>.i,.mrow.coach .mico .i{animation:coach-beat 1.4s ease-in-out infinite}
+@keyframes coach-grow{from{transform:scale(1)}to{transform:scale(var(--coach-s,1.55))}}
+@keyframes coach-out{from{opacity:1}to{opacity:0}}
+@keyframes coach-beat{0%,40%,100%{transform:scale(1)}20%{transform:scale(1.18)}}
+@keyframes coach-fade{0%,100%{opacity:.3}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.coach::before{animation:coach-fade 1.4s ease-in-out infinite}.icon-btn.coach>.i,.mrow.coach .mico .i{animation:none}}
 .mrow{width:100%;min-height:46px;display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:5px;text-align:start;font-size:16px;font-weight:600}
 .mrow:active{background:var(--bg)}
 .mrow.on{background:var(--ink-soft)}
@@ -2303,7 +2316,8 @@ const defaults = () => ({
   sets: [], hiddenBundled: [], titles: {}, results: {}, tour: {}, course: 0, profile: null, checks: 0, mtLast: null,
   fac: '', // '' = not chosen yet (the picker opens first)
   lang: '', // interface language; '' = not chosen yet (asked before the faculty)
-  askYear: false // a newcomer has just picked the faculty: the year comes next
+  askYear: false, // a newcomer has just picked the faculty: the year comes next
+  coach: 'menu' // a newcomer's first steps: 'menu' — the menu button pulses, 'pick' — a file in the menu, 'done'
 });
 let S = defaults();
 let BUNDLED = [];          // [{id, file, title, fac, course, test}] from data/sets.json — every faculty (test: normTest)
@@ -2837,6 +2851,7 @@ function render() {
   renderBottom();
   if (sidebarShown()) renderMenuBody();
   tourSoon();
+  coachPaint();
   if (FIREBASE_DB) Presence.touch();
   Duel.sync();
 }
@@ -3061,6 +3076,7 @@ function applyDock() {
     elDrawer.setAttribute('aria-hidden', dockOff ? 'true' : 'false');
     if (!dockOff) renderMenuBody();
   } else elDrawer.setAttribute('aria-hidden', drawerOpen ? 'false' : 'true');
+  coachPaint();
 }
 if (mqDock.addEventListener) mqDock.addEventListener('change', applyDock); else if (mqDock.addListener) mqDock.addListener(applyDock);
 function openDrawer() {
@@ -3069,7 +3085,9 @@ function openDrawer() {
   drawerOpen = true;
   drawerAt = performance.now();
   creditDone = false; // the words fall again
+  if (S.coach === 'menu') { S.coach = 'pick'; save(); } // the menu is found: now a file in it
   renderMenuBody();
+  coachShow();
   elDrawer.classList.add('open');
   elScrim.classList.add('on');
   elDrawer.setAttribute('aria-hidden', 'false');
@@ -3083,6 +3101,28 @@ function closeDrawer() {
   elDrawer.setAttribute('aria-hidden', 'true');
   $('#app').removeAttribute('inert');
   if (document.activeElement === elSearch) elSearch.blur();
+  coachPaint();
+}
+/* ---------- a newcomer's first steps ----------
+   After the language, faculty, year and the tour: the menu button pulses («нажми на меня») until the menu is opened;
+   then a file in the menu pulses — the open one, or the first — until a file is picked. On a computer the menu is
+   already on screen, so the file pulses straight away. «Обучение» in the settings shows them again. */
+function coachPaint() {
+  const on = S.coach !== 'done' && !tour && !onboarding() && bankStatus !== 'boot';
+  $('#menuBtn').classList.toggle('coach', on && S.coach === 'menu' && !sidebarShown() && !drawerOpen);
+  const want = on && (drawerOpen || sidebarShown()) ? coachRow() : null;
+  elMenuBody.querySelectorAll('.coach').forEach(x => { if (x !== want) x.classList.remove('coach'); });
+  if (want) want.classList.add('coach');
+}
+function coachRow() {
+  const rows = [...elMenuBody.querySelectorAll('#m-files [data-act="m-set"]')];
+  return rows.find(r => r.classList.contains('on')) || rows[0] || null;
+}
+// the menu has just opened: the pulsing file is brought into view if the list is long
+function coachShow() {
+  coachPaint();
+  const r = elMenuBody.querySelector('.mrow.coach');
+  if (r) requestAnimationFrame(() => r.scrollIntoView({ block: 'nearest' }));
 }
 function renderMenuBody() {
   const top = elMenuBody.scrollTop;
@@ -3092,6 +3132,7 @@ function renderMenuBody() {
   const fKey = menuFocusKey(document.activeElement);
   $('#searchClear').hidden = !elSearch.value;
   elMenuBody.innerHTML = q ? searchHTML(q) : menuHTML();
+  coachPaint();
   if (openHelp.length) elMenuBody.querySelectorAll('details > summary').forEach(x => { if (openHelp.includes(x.textContent)) x.parentElement.open = true; });
   elMenuBody.scrollTop = q && q !== lastMenuQ ? 0 : top;
   if (fKey) { const f = elMenuBody.querySelector(fKey); if (f) f.focus({ preventScroll: true }); }
@@ -4172,7 +4213,7 @@ const ACT = {
     if (!S.customSubs[c].length) delete S.customSubs[c];
     save(); render();
   },
-  'm-set': el => { selectSet(el.dataset.id); elSearch.value = ''; renderAll(); },
+  'm-set': el => { if (S.coach !== 'done') S.coach = 'done'; selectSet(el.dataset.id); elSearch.value = ''; save(); renderAll(); },
   'm-set-more': el => openSetActions(el.dataset.id),
   'm-cat': el => { selectCategory(el.dataset.cat); closeDrawer(); render(); },
   'm-star-cat': el => { selectStarred(el.dataset.cat); closeDrawer(); render(); },
@@ -4219,6 +4260,7 @@ const ACT = {
   'm-tour': () => {
     const name = TOURS.main.when() ? 'main' : TOURS.intro.when() ? 'intro' : '';
     if (!name) return toast(T('Откройте любой вопрос — и обучение покажет, как заниматься'));
+    S.coach = 'menu'; save(); // after the tour: the menu button and a file pulse again
     const wasOpen = drawerOpen;
     closeDrawer();
     setTimeout(() => startTour(name), wasOpen ? 300 : 0); // let the menu slide away first
@@ -4490,6 +4532,7 @@ function startTour(name) {
     safe: root.querySelector('.tour-safe'), hole: root.querySelector('.tour-hole'), card: root.querySelector('.tour-card'), body: root.querySelector('.tour-body')
   };
   root.addEventListener('click', tourClick);
+  coachPaint(); // no pulsing under the tour
   tourShow(0, 0);
   // first frame lands in place without gliding; then fade in and let later steps glide
   requestAnimationFrame(() => requestAnimationFrame(() => { if (tour && tour.root === root) root.classList.add('ready', 'on'); }));
@@ -4601,6 +4644,7 @@ function endTour() {
   t.root.addEventListener('transitionend', e => { if (e.target === t.root) rm(); });
   setTimeout(rm, 400);
   setTimeout(tourSoon, 0); // the intro ends when the first file arrives: the main tour follows
+  coachPaint();
   if (t.back && t.back.focus && document.contains(t.back) && !t.back.closest('.tour')) t.back.focus({ preventScroll: true });
 }
 // While the tour is open, keys drive the tour: → / Enter forward, ← back, Esc closes; Tab stays inside the card.
@@ -5465,6 +5509,9 @@ function normTest(t, file) {
 }
 function normalizeState(st) {
   S = Object.assign(defaults(), st && typeof st === 'object' ? st : {});
+  // someone who used the site before these hints appeared doesn't need them
+  if (st && typeof st === 'object' && !('coach' in st)) S.coach = 'done';
+  if (!['menu', 'pick', 'done'].includes(S.coach)) S.coach = 'done';
   if (!CATS.includes(S.category)) S.category = 'multiple';
   S.fontScale = clamp(+S.fontScale || 1, 0.5, 1.6);
   ['indexByScope', 'answers', 'starred', 'customSubs', 'titles', 'results', 'tour'].forEach(k => { if (!S[k] || typeof S[k] !== 'object' || Array.isArray(S[k])) S[k] = {}; });
