@@ -50,14 +50,15 @@ async function site(req, res) {
 }
 const listen = (fn, port) => new Promise((ok, bad) => { const s = createServer(fn); s.on('error', bad); s.listen(port, '127.0.0.1', () => ok(s)); });
 
-export async function startStand({ port = 8788, dbPort = 8790, sitePort = 8791, vars = {} } = {}) {
+// script — другой входной файл вместо worker.js (например, test/load-arena.js со счётчиками)
+export async function startStand({ port = 8788, dbPort = 8790, sitePort = 8791, vars = {}, script = '' } = {}) {
   const db = await listen(rtdb, dbPort);
   const web = await listen(site, sitePort);
   const ORIGIN = 'http://127.0.0.1:' + sitePort;
   const state = path.join(WORKER_DIR, '.test-state');
   await rm(state, { recursive: true, force: true }); await mkdir(state, { recursive: true });
   const all = { TEST_JWKS: JWKS, FIREBASE_DB: 'http://127.0.0.1:' + dbPort, SITE_URL: ORIGIN + '/', ALLOWED_ORIGIN: ORIGIN, ...vars };
-  const args = ['wrangler', 'dev', '--port', String(port), '--ip', '127.0.0.1', '--persist-to', state, '--show-interactive-dev-session=false', '--log-level', 'warn'];
+  const args = ['wrangler', 'dev', ...(script ? [script] : []), '--port', String(port), '--ip', '127.0.0.1', '--persist-to', state, '--show-interactive-dev-session=false', '--log-level', 'warn'];
   for (const [k, v] of Object.entries(all)) args.push('--var', k + ':' + v);
   const wr = spawn('npx', args, { cwd: WORKER_DIR, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', NO_COLOR: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
