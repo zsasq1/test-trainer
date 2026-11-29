@@ -23,7 +23,8 @@ const fakeSha = s => crypto.createHash('sha1').update(s).digest('hex');
 
 export async function mockGitHub(ctx, {
   root, repo = 'zsasq1/test-trainer', branch = 'main', firebaseStatus = 404,
-  allowOrigins = ['http://127.0.0.1', 'http://localhost'], delay = 0, log = false
+  allowOrigins = ['http://127.0.0.1', 'http://localhost'], delay = 0, log = false,
+  override = {} // {'data/sets.json': '…'} — the repo starts with this text instead of the file on disk
 } = {}) {
   if (!root) throw new Error('mockGitHub: root (the repo folder) is required');
   const blobs = new Map();   // sha → Buffer
@@ -40,6 +41,7 @@ export async function mockGitHub(ctx, {
       if (fs.statSync(p).isDirectory()) walk(p); else files.set(path.relative(root, p).split(path.sep).join('/'), putBlob(fs.readFileSync(p)));
     }
   })(path.join(root, 'data'));
+  for (const [f, text] of Object.entries(override)) files.set(f, putBlob(Buffer.from(text)));
   let head = fakeSha('commit|initial');
   commitsBySha.set(head, { tree: putTree(files), parents: [], message: 'initial' });
 

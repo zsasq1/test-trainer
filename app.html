@@ -2502,10 +2502,11 @@ function selectSet(id) {
   activateSet();
   save();
 }
-// The file to open in this faculty: one of the chosen course, else any of its files, else one of the person's own.
+// The file to open in this faculty: the top one of the chosen course's list in the menu, else any of its files,
+// else one of the person's own.
 function facFirstSet() {
   const b = SETS.filter(s => s.bundled), c = S.course;
-  return (c && b.find(s => s.course === c)) || b[0] || SETS[0] || null;
+  return (c && b.find(s => s.course === c || !s.course)) || b[0] || SETS[0] || null;
 }
 const facEmpty = () => bundledOk && !SETS.some(s => s.bundled);
 // Show another faculty: its courses and files. The open file is kept if it is still listed (an own file),
@@ -2520,7 +2521,7 @@ function changeFac(f, { mine = false, say = false } = {}) {
   if (!SETS.some(s => s.id === S.setId)) {
     endTest();
     remember();
-    const n = facFirstSet();
+    const n = S.askYear ? null : facFirstSet(); // a newcomer's course is not known yet: it opens the first file of the course picked
     S.setId = n ? n.id : '';
     S.starOnly = false;
     S.index = S.indexByScope[scopeKey()] || 0;
@@ -2889,7 +2890,7 @@ function renderContent() {
   const it = currentItem(), s = curSet();
   let html, key, qdir = '';
   if (bankStatus === 'boot') { html = stateHTML({ spinner: true, title: T('Загружаю вопросы…') }); key = 'boot'; }
-  else if (!S.fac) { html = ''; key = 'nofac'; } // the faculty picker is on top
+  else if (!S.fac || S.askYear) { html = ''; key = 'nofac'; } // the faculty or the course picker is on top
   else if (!s && facEmpty()) {
     // Педиатрия and Стоматология start out without course files
     html = stateHTML({ icon: FAC_ICON[curFac().id], title: T('Для {0} тестов пока нет', curFac().gen), text: T('Их скоро добавят. А пока можно загрузить свой JSON с вопросами — из «Файлов», iCloud Drive или Telegram.'), actions: loadBtn(T('Загрузить JSON')) + `<button type="button" class="ghost-btn" data-act="m-fac">${I.swap}${T('Сменить факультет')}</button>` });
@@ -3119,10 +3120,14 @@ function coachRow() {
   return rows.find(r => r.classList.contains('on')) || rows[0] || null;
 }
 // the menu has just opened: the pulsing file is brought into view if the list is long
+// The menu opens scrolled so that the calling file is in the middle (rects, not scrollIntoView: the drawer is sliding in).
 function coachShow() {
   coachPaint();
   const r = elMenuBody.querySelector('.mrow.coach');
-  if (r) requestAnimationFrame(() => r.scrollIntoView({ block: 'nearest' }));
+  if (r) requestAnimationFrame(() => {
+    const b = elMenuBody.getBoundingClientRect(), x = r.getBoundingClientRect();
+    elMenuBody.scrollTop += x.top - b.top - (b.height - x.height) / 2;
+  });
 }
 function renderMenuBody() {
   const top = elMenuBody.scrollTop;
@@ -6552,7 +6557,7 @@ async function boot() {
   normalizeState(state);
   if (Store.mode === 'cloud' && await Store.migrateLocalFiles(S.sets)) { /* saved below */ }
   rebuildSets();
-  if (!S.fac) S.setId = ''; // nothing opens until the faculty is chosen: not even a glimpse of another faculty's tests
+  if (!S.fac || S.askYear) S.setId = ''; // nothing opens until the faculty and the course are chosen: not even a glimpse of another course's tests
   else if (!SETS.some(s => s.id === S.setId)) { const n = facFirstSet(); S.setId = n ? n.id : ''; S.index = S.indexByScope[scopeKey()] || 0; }
   bankStatus = 'loading';
   activateSet();

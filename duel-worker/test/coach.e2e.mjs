@@ -34,10 +34,13 @@ async function visit(opt, stored, extra = {}) {
   return p;
 }
 // a newcomer: language, faculty, year — then the tour offers itself
-async function newcomer(p) {
+const openFile = p => p.evaluate(() => JSON.parse(localStorage.getItem('TestTrainer.web.v1') || '{}').setId || '');
+async function newcomer(p, c = 3, check) {
   await p.locator('.sheet .fac-list > *').first().click();
   await p.locator('.sheet .fac-list > *').first().click();
-  await p.locator('.sheet .yr-opt[data-c="3"]').click();
+  await p.waitForSelector('.sheet .yr-opt'); await p.waitForTimeout(400);
+  if (check) await check();
+  await p.locator(`.sheet .yr-opt[data-c="${c}"]`).click();
   await p.waitForSelector('.tour.on', { timeout: 8000 });
 }
 const ring = (p, sel) => p.$eval(sel, el => getComputedStyle(el, '::before').animationName).catch(() => '');
@@ -46,7 +49,11 @@ const coachCount = p => p.evaluate(() => document.querySelectorAll('.coach').len
 try {
   console.log('1. Телефон: новичок');
   const p = await visit(PHONE);
-  await newcomer(p);
+  await newcomer(p, 1, async () => {
+    const st = await p.evaluate(() => ({ q: !!document.querySelector('#content .q'), bar: document.querySelector('.topbar').textContent.replace(/\s+/g, ' ').trim() }));
+    ok(!st.q && !/Топка|Вопрос №/.test(st.bar), 'пока выбирают курс, никакой файл не открыт (раньше под окном была «Топка»)');
+  });
+  ok(await openFile(p) === 'bundle.1/biologiya', 'выбрал 1 курс — открылся первый файл его списка, «Биология»');
   ok(await coachCount(p) === 0, 'пока идёт обучение — ничего не пульсирует');
   await p.click('.tour [data-tour="back"]');
   await p.waitForSelector('#menuBtn.coach', { timeout: 4000 });
@@ -58,11 +65,12 @@ try {
   await p.waitForTimeout(500);
   const row = await p.evaluate(() => {
     const r = document.querySelector('#menuBody .mrow.coach'), b = document.getElementById('menuBody').getBoundingClientRect(), x = r.getBoundingClientRect();
-    return { name: r.textContent.trim(), on: r.classList.contains('on'), visible: x.top >= b.top - 1 && x.bottom <= b.bottom + 1, menu: document.getElementById('menuBtn').classList.contains('coach') };
+    const first = document.querySelector('#m-files [data-act="m-set"]');
+    return { name: r.textContent.trim(), on: r.classList.contains('on'), first: first === r, off: Math.round((x.top + x.height / 2) - (b.top + b.height / 2)), menu: document.getElementById('menuBtn').classList.contains('coach') };
   });
   console.log('    ', JSON.stringify(row));
-  ok(row.on && row.name === 'Топка', 'в меню пульсирует файл — открытый сейчас «Топка»');
-  ok(row.visible, 'меню само прокрутилось так, что этот файл виден');
+  ok(row.on && row.first && row.name === 'Биология', 'в меню пульсирует файл — первый в списке курса и открытый сейчас, «Биология»');
+  ok(Math.abs(row.off) <= 3, 'меню само прокрутилось так, что этот файл ровно посередине (смещение ' + row.off + ' px)');
   ok(!row.menu, 'кнопка меню больше не пульсирует');
   ok(await ring(p, '#menuBody .mrow.coach') === 'coach-grow, coach-out', 'у файла то же расходящееся кольцо');
   await shot(p, 'coach-2-file');
@@ -72,6 +80,8 @@ try {
   await p.click('#menuBtn');
   await p.waitForSelector('#menuBody .mrow.coach', { timeout: 4000 });
   ok(true, 'открыл меню снова — файл всё ещё зовёт');
+  await p.waitForTimeout(400);
+  ok(await p.evaluate(() => { const b = document.getElementById('menuBody').getBoundingClientRect(), x = document.querySelector('#menuBody .mrow.coach').getBoundingClientRect(); return Math.abs((x.top + x.height / 2) - (b.top + b.height / 2)) <= 3; }), 'и снова посередине');
   await p.click('#menuBody .mrow.coach');
   await p.waitForTimeout(600);
   ok(await coachCount(p) === 0, 'нажал на файл — подсказки закончились');

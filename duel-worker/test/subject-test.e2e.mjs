@@ -25,11 +25,12 @@ const watch = (p, who) => {
 
 const srv = await serveStatic(ROOT, 8851);
 const browser = await pw.webkit.launch(fs.existsSync(WEBKIT) ? { executablePath: WEBKIT } : {});
-const original = fs.readFileSync(path.join(ROOT, 'data/sets.json'), 'utf8');
+// The repo starts with no ready tests, whatever the admin has set up on the real site since (same format as admin.html writes).
+const original = JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/sets.json'), 'utf8')).map(({ test, ...x }) => x), null, 2) + '\n';
 try {
   console.log('1. Админка: тест для «Топки»');
   const actx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const gh = await mockGitHub(actx, { root: ROOT });
+  const gh = await mockGitHub(actx, { root: ROOT, override: { 'data/sets.json': original } });
   await actx.addInitScript(() => localStorage.setItem('TestTrainer.admin', 'fake-token'));
   const ad = await actx.newPage(); watch(ad, 'админка');
   await ad.goto(srv.url + 'admin.html');
