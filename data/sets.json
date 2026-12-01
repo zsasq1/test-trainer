@@ -276,5 +276,11 @@
     "title": "Биоэтика",
     "course": 2,
     "fac": "lech"
+  },
+  {
+    "file": "2/gistologiya-embriologiya-i-citologiya.json",
+    "title": "Гистология, эмбриология и цитология",
+    "course": 2,
+    "fac": "lech"
   }
 ]
