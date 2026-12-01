@@ -276,5 +276,11 @@
     "title": "Гистология, эмбриология и цитология",
     "course": 2,
     "fac": "lech"
+  },
+  {
+    "file": "2/anatomiya.json",
+    "title": "Анатомия",
+    "course": 2,
+    "fac": "lech"
   }
 ]
