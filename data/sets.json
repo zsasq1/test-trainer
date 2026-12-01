@@ -270,5 +270,11 @@
     "title": "Иммунология",
     "course": 2,
     "fac": "lech"
+  },
+  {
+    "file": "2/bioetika.json",
+    "title": "Биоэтика",
+    "course": 2,
+    "fac": "lech"
   }
 ]
