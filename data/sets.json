@@ -282,5 +282,11 @@
     "title": "Анатомия",
     "course": 2,
     "fac": "lech"
+  },
+  {
+    "file": "3/patologicheskaya-fiziologiya-fakultativ.json",
+    "title": "Патологическая физиология (Факультатив)",
+    "course": 3,
+    "fac": "lech"
   }
 ]
