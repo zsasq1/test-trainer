@@ -288,5 +288,11 @@
     "title": "Патологическая физиология (Факультатив)",
     "course": 3,
     "fac": "lech"
+  },
+  {
+    "file": "4/dermatovenerologiya.json",
+    "title": "Дерматовенерология",
+    "course": 4,
+    "fac": "lech"
   }
 ]
