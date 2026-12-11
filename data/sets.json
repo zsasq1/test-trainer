@@ -294,5 +294,11 @@
     "title": "Дерматовенерология",
     "course": 4,
     "fac": "lech"
+  },
+  {
+    "file": "2/genetika.json",
+    "title": "Генетика",
+    "course": 2,
+    "fac": "lech"
   }
 ]
