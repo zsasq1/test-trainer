@@ -306,5 +306,11 @@
     "title": "Стоматология",
     "course": 4,
     "fac": "lech"
+  },
+  {
+    "file": "stom/4/obschaya-hirurgiya.json",
+    "title": "Общая хирургия",
+    "course": 4,
+    "fac": "stom"
   }
 ]
