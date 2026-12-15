@@ -306,11 +306,5 @@
     "title": "Стоматология",
     "course": 4,
     "fac": "lech"
-  },
-  {
-    "file": "stom/4/stomatologiya.json",
-    "title": "Стоматология",
-    "course": 4,
-    "fac": "stom"
   }
 ]
