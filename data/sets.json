@@ -300,5 +300,11 @@
     "title": "Генетика",
     "course": 2,
     "fac": "lech"
+  },
+  {
+    "file": "4/stomatologiya.json",
+    "title": "Стоматология",
+    "course": 4,
+    "fac": "lech"
   }
 ]
