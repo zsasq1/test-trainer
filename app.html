@@ -2959,15 +2959,18 @@ function renderContent() {
     key = S.setId + '|' + it.id + (S.test ? '|t' : '');
   }
   if (qdir) elContent.setAttribute('dir', qdir); else elContent.removeAttribute('dir');
+  // iOS Safari resets a scroll box to the top when its markup is replaced, even when the same question is drawn
+  // again (a picked answer, «Проверить», «Подглядеть»). Keep the place the person was reading; a new question starts at 0.
+  const sameItem = key === lastItemKey, top = elScroller.scrollTop;
   elContent.innerHTML = html;
   pulse = null;
-  if (key !== lastItemKey) {
+  if (!sameItem) {
     elScroller.scrollTop = 0;
     elContent.classList.remove('enter');
     void elContent.offsetWidth;
     elContent.classList.add('enter');
     lastItemKey = key;
-  }
+  } else if (elScroller.scrollTop !== top) elScroller.scrollTop = top;
   elContent.querySelectorAll('textarea.txt').forEach(autosize);
   // keys 1–9 pick these options on a computer
   elContent.querySelectorAll('.choice[data-act]').forEach((b, i) => { if (i < 9) b.dataset.key = String(i + 1); });
@@ -4372,7 +4375,11 @@ function openAddSub(caseId) {
 const ACT = {
   'menu': () => (docked() ? setDockOff(!dockOff) : openDrawer()),
   'm-close': () => (docked() ? setDockOff(true) : closeDrawer()),
-  'pick': el => { pick(el.dataset.qid, +el.dataset.i); repaint(el.dataset.qid); },
+  'pick': el => {
+    const it = currentItem(), plain = !!it && qState(it.id) === ''; // before pick: it clears checked/reveal itself
+    pick(el.dataset.qid, +el.dataset.i);
+    repaintPick(el.dataset.qid, plain);
+  },
   'dd-open': el => openDDPicker(el.dataset.qid, +el.dataset.row),
   'check': () => { if (needsSignup()) return openAuth(); check(); coachLooked(); },
   'reveal': () => { if (needsSignup()) return openAuth(); reveal(); render(); coachLooked(); },
@@ -5717,6 +5724,22 @@ const qById = id => QMAP.get(id) || (isDuelQ(id) ? Duel.qmap.get(id) : undefined
 // a duel question is closed while its answer is on the way and once it is graded
 const frozen = qid => (isDuelQ(qid) ? Duel.frozen(qid) : isLocked(currentItem()));
 const repaint = qid => (isDuelQ(qid) ? Duel.paintQ() : render());
+// Choosing an answer in a single / multiple question only flips its radio or tick — redraw that choice group in place,
+// not the whole question. Replacing the markup of a long case on iPhone threw the scroll box back to the top and
+// dropped keyboard focus; here nothing moves. After «Проверить» / «Подглядеть» the verdict and the right answer have
+// to go, so then (plain === false) the question is redrawn in full (renderContent keeps the scroll position).
+function repaintPick(qid, plain) {
+  const q = QMAP.get(qid), r = rec(qid);
+  let hit = false;
+  if (plain && !isDuelQ(qid) && q && (q.kind === 'single' || q.kind === 'multiple')) {
+    elContent.querySelectorAll('.choice[data-act]').forEach(b => {
+      if (b.dataset.qid !== qid) return;
+      hit = true;
+      b.setAttribute('aria-checked', String(q.kind === 'single' ? r.sel === +b.dataset.i : r.multi.includes(+b.dataset.i)));
+    });
+  }
+  if (!hit) repaint(qid);
+}
 // set a part of the screen only when its markup has changed: no flicker, focus and scroll stay
 const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
 const fmtT = ms => {
