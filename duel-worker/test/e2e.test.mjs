@@ -12,10 +12,10 @@
 // любые запросы мимо сайта и сервера дуэлей браузер не делает (перехватываются).
 import { createRequire } from 'node:module';
 import WebSocket from 'ws';
-import { existsSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import { startStand, deployStaging, addUser, token, keyFor, solve, USERS, DIR } from './harness.mjs';
+import { WEBKIT } from './webkit.mjs';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -24,7 +24,6 @@ catch (e) {
   for (const p of (process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean)) { try { pw = require(path.join(p, 'playwright-core')); break; } catch (er) { /* next */ } }
 }
 if (!pw) { console.error('Нужен playwright-core: npm i -D playwright-core (или NODE_PATH к нему)'); process.exit(1); }
-const WEBKIT = process.env.PW_WEBKIT || [path.join(os.homedir(), 'Library/Caches/ms-playwright/webkit-2391/pw_run.sh')].find(existsSync);
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
@@ -153,10 +152,10 @@ async function answerRight(p, v) {
   else if (v.kind === 'dropdown') {
     for (const [row, val] of Object.entries(a.dd)) {
       await pg.click(`#dBody .dd-btn[data-row="${row}"]`);
-      await pg.waitForSelector('.sheet .pick[data-ci]');
+      await pg.waitForSelector('.dd-list .dd-opt[data-ci]');
       const ci = v.choices.indexOf(val);
-      await pg.click(`.sheet .pick[data-ci="${ci}"]`);
-      await pg.waitForSelector('.sheet-wrap', { state: 'detached' });
+      await pg.click(`.dd-list .dd-opt[data-ci="${ci}"]`);
+      await pg.waitForSelector('.dd-list', { state: 'detached' });
     }
   } else if (v.kind === 'sortable') {
     // move rows one by one until the list reads as the key
@@ -496,9 +495,9 @@ try {
   for (const [row, val] of Object.entries(keyD)) {
     const pickV = +row === 0 ? qd.choices.find(c => c !== val) : val;
     await B1.page.click(`#dBody .dd-btn[data-row="${row}"]`);
-    await B1.page.waitForSelector('.sheet .pick[data-ci]');
-    await B1.page.click(`.sheet .pick[data-ci="${qd.choices.indexOf(pickV)}"]`);
-    await B1.page.waitForSelector('.sheet-wrap', { state: 'detached' });
+    await B1.page.waitForSelector('.dd-list .dd-opt[data-ci]');
+    await B1.page.click(`.dd-list .dd-opt[data-ci="${qd.choices.indexOf(pickV)}"]`);
+    await B1.page.waitForSelector('.dd-list', { state: 'detached' });
   }
   await press(B1);
   await answerRight(A1, lastQs(A1).qs[0]); await press(A1);

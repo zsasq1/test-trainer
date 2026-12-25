@@ -7,11 +7,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mockGitHub, serveStatic } from './gh-mock.mjs';
+import { WEBKIT } from './webkit.mjs';
 const require = createRequire(import.meta.url);
 const pw = require('playwright-core');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const WEBKIT = process.env.PW_WEBKIT || path.join(process.env.HOME, 'Library/Caches/ms-playwright/webkit-2391/pw_run.sh');
 const SHOTS = process.env.SHOTS || '';
 const FILE = '3/topka.json';
 let passed = 0, failed = 0;

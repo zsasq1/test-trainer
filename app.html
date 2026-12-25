@@ -197,7 +197,26 @@ button:disabled{cursor:default}
 .dd-btn{width:100%;min-height:calc(var(--lh) * 1em + 6px);display:flex;align-items:center;gap:6px;padding:2px 6px;text-align:start;background:var(--field);border:1px solid var(--field);border-radius:0;font-size:1em;font-weight:400;line-height:inherit;color:var(--q)}
 .dd-btn>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .dd-btn .i{width:12px;height:12px;stroke-width:3;color:var(--text)}
+.dd-btn[aria-expanded="true"]{border-color:var(--ink-line);background:var(--ink-soft)}
+.dd-btn .i{transition:transform .15s var(--ease-out)}
+.dd-btn[aria-expanded="true"] .i{transform:rotate(180deg)}
 .dd-val{display:block;padding:3px 6px}
+/* its answers drop down right under the cell (above it, if there is no room below) and scroll together with the question;
+   at least as wide as the cell, long answers — up to the whole table */
+.dd{position:relative}
+.dd-list{position:absolute;z-index:5;top:calc(100% + 3px);inset-inline-end:-1px;width:max-content;min-width:calc(100% + 2px);max-width:calc(200% + 4px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--surface);border:1px solid var(--ink-line);border-radius:4px;box-shadow:0 10px 28px var(--shadow),0 2px 6px var(--shadow);transform-origin:top;animation:dd-in .16s var(--ease-out)}
+.dd-list.up{top:auto;bottom:calc(100% + 3px);transform-origin:bottom}
+.dd-opt{width:100%;min-height:42px;display:flex;align-items:center;gap:8px;padding:8px 10px;text-align:start;font-size:1em;line-height:1.3;color:var(--q);background:transparent;border-radius:0}
+.dd-opt+.dd-opt{border-top:1px solid var(--line-soft)}
+.dd-opt>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.dd-opt .i{flex:none;font-size:15px;color:var(--accent)}
+.dd-opt:active{background:var(--btn-h)}
+.dd-opt[aria-selected="true"]{background:var(--side-sel);color:var(--accent);font-weight:700}
+.dd-opt.none{color:var(--muted)}
+.dd-opt:focus-visible{outline-offset:-2px}
+@keyframes dd-in{from{opacity:0;transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){ .dd-list{animation-name:dd-fade} .dd-btn .i{transition:none} }
+@keyframes dd-fade{from{opacity:0}}
 /* order: numbers on the left, pale-blue bars, ↕ at the right end (the thumb drags it there) */
 .sort-list{position:relative;margin:0 0 8px}
 .sort-row{display:flex;align-items:stretch;gap:4px;margin:0 0 5px;transition:transform .18s ease;position:relative}
@@ -446,14 +465,11 @@ button:disabled{cursor:default}
 .fa-row small{font-size:13px;color:var(--muted);font-weight:400}
 .fa-row.danger,.fa-row.danger .i{color:var(--red)}
 .fa-done{width:100%}
-.pick-title{font-family:var(--serif);font-size:16px;font-weight:600;color:var(--text);margin-bottom:12px;overflow-wrap:anywhere}
-.pick-list{display:flex;flex-direction:column;gap:8px}
 .pick{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:5px;background:var(--bg);border:1px solid var(--line);text-align:start;font-size:calc(16px * var(--fs));font-weight:600;line-height:1.35}
 .pick>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .pick:active{background:var(--ink-soft)}
 .pick.on{background:var(--ink-soft);border-color:var(--ink-line);box-shadow:inset 0 0 0 1px var(--ink-line)}
 .pick .i{color:var(--text)}
-.pick.none{color:var(--muted);font-weight:500}
 /* faculty picker: three big rows — on the first visit it is the very first thing on screen */
 .fac{gap:14px}
 .fac-head{display:flex;flex-direction:column;gap:4px;padding:0 2px}
@@ -664,6 +680,8 @@ textarea.f-in{resize:vertical;min-height:84px}
   .handle:hover{color:var(--accent)}
   .mrow:not(.static):not(.on):not(.star-on):not(.test-on):hover{background:var(--side-hover)}
   .dd-btn:hover{background:var(--ink-soft)}
+  .dd-opt{min-height:34px;padding-block:6px}
+  .dd-opt:not([aria-selected="true"]):hover{background:var(--ink-soft)}
   .pick:hover:not(.on),.fa-row:hover,.fac-opt:not(.on):hover,.sres:hover{background:var(--ink-soft);border-color:var(--ink-line)}
   .mlink:hover,.ghost-btn:hover,.head-btn:hover,.f-add:hover{text-decoration:underline;text-underline-offset:3px}
 }
@@ -883,7 +901,6 @@ a.tg-btn{text-decoration:none}
 .head-btn{color:var(--accent);font-weight:700}
 .sheet-foot,.mt-foot{background:var(--frame);border-top-color:var(--line)}
 .mt-x{border-radius:4px;background:var(--field);border-color:var(--line);color:var(--accent)}
-.pick-title{font-size:15.5px;font-weight:700}
 .pick{border-radius:4px;background:var(--field);border:1px solid var(--line);font-weight:400}
 .pick:active{background:var(--btn-h)}
 .pick.on{background:var(--side-sel);border-color:var(--ink-line);box-shadow:none;color:var(--accent);font-weight:700}
@@ -3049,7 +3066,7 @@ function ddHTML(q, { done, lock }) {
   return '<table class="selt"><tbody>' + q.rows.map((row, i) => {
     const sel = r.dd[i] || '';
     const cell = lock ? `<span class="dd-val">${esc(sel) || '&nbsp;'}</span>`
-      : `<button type="button" class="dd-btn" data-act="dd-open" data-qid="${esc(q.id)}" data-row="${i}" aria-label="${T('Выбрать ответ для «{0}»', esc(row.left))}"><span>${sel ? esc(sel) : done ? '' : T('выберите ответ')}</span>${done ? '' : I.chevD}</button>`;
+      : `<div class="dd"><button type="button" class="dd-btn" data-act="dd-open" data-qid="${esc(q.id)}" data-row="${i}" aria-haspopup="listbox" aria-expanded="false" aria-label="${T('Выбрать ответ для «{0}»', esc(row.left))}"><span>${sel ? esc(sel) : done ? '' : T('выберите ответ')}</span>${done ? '' : I.chevD}</button></div>`;
     return `<tr><td class="l">${esc(row.left)}</td><td class="r">${cell}</td></tr>`;
   }).join('') + '</tbody></table>';
 }
@@ -3742,18 +3759,88 @@ function haptic() {
 }
 
 /* ---------- specific sheets ---------- */
-function openDDPicker(qid, row) {
-  const q = qById(qid);
-  if (!q) return;
+// The answers of a drop-down cell: a list right under it, inside the question, so it scrolls along. One at a time.
+let ddPop = null; // { el, btn, qid, row }
+function openDD(btn) {
+  const qid = btn.dataset.qid, row = +btn.dataset.row, q = qById(qid);
+  const same = !!ddPop && ddPop.btn === btn;
+  closeDD();
+  if (same || !q || frozen(qid)) return; // a second tap on the cell closes its list
   const cur = rec(qid).dd[row] || '';
-  const order = ensureShuf(qid, q.choices.length);
-  const html = `<div class="pick-title">${esc(q.rows[row].left)}</div><div class="pick-list"><button type="button" class="pick none${cur ? '' : ' on'}" data-s="pick" data-ci="-1"><span>${T('Не выбрано')}</span></button>` +
-    order.map(i => { const v = q.choices[i], on = v === cur; return `<button type="button" class="pick${on ? ' on' : ''}" data-s="pick" data-ci="${i}"><span>${esc(v)}</span>${on ? I.check : ''}</button>`; }).join('') + '</div>';
-  openSheet({
-    html,
-    onClick: (id, el, e, close) => { const ci = +el.dataset.ci; setDD(qid, row, ci < 0 ? '' : q.choices[ci]); close(); repaint(qid); }
-  });
+  const opt = (ci, text, on, cls = '') => `<button type="button" class="dd-opt${cls}" role="option" tabindex="-1" aria-selected="${on}" data-act="dd-set" data-ci="${ci}"><span>${esc(text)}</span>${on ? I.check : ''}</button>`;
+  const el = document.createElement('div');
+  el.className = 'dd-list';
+  el.setAttribute('role', 'listbox');
+  el.setAttribute('aria-label', q.rows[row].left);
+  el.innerHTML = ensureShuf(qid, q.choices.length).map(i => opt(i, q.choices[i], q.choices[i] === cur)).join('') + (cur ? opt(-1, T('Не выбрано'), false, ' none') : '');
+  btn.parentElement.appendChild(el);
+  btn.setAttribute('aria-expanded', 'true');
+  ddPop = { el, btn, qid, row };
+  placeDD(true);
+  (el.querySelector('[aria-selected="true"]') || el.firstElementChild).focus({ preventScroll: true }); // arrows and Enter work at once
 }
+// Below the cell, or above it when it fits only there; a list longer than the room scrolls inside itself.
+// A list wider than its cell keeps clear of the whole row: what is being matched, on the left, stays readable.
+// No room on either side (a very long answer makes the cell taller than the screen) — the list lies over the cell.
+function placeDD(first) {
+  const { el, btn } = ddPop, sc = btn.closest('.scroller'), GAP = 8, LEAST = 140;
+  el.classList.remove('up'); el.style.maxHeight = el.style.marginBlock = el.style.top = '';
+  const c = btn.getBoundingClientRect(), box = sc.getBoundingClientRect(), need = el.offsetHeight;
+  const b = el.offsetWidth > c.width + 4 ? btn.closest('tr').getBoundingClientRect() : c;
+  const end = instEl ? Math.min(box.bottom, instEl.getBoundingClientRect().top) : box.bottom; // the install card covers the bottom
+  const below = end - b.bottom - GAP, above = b.top - box.top - GAP, side = Math.max(below, above);
+  let room = side;
+  if (need > side && side < LEAST) {
+    room = Math.min(need, end - box.top - 2 * GAP);
+    el.style.top = clamp(c.top, box.top + GAP, end - GAP - room) - c.top + 'px';
+  } else {
+    const up = need > below && above > below;
+    el.classList.toggle('up', up);
+    if (!up) room = below;
+    el.style.marginBlock = `${Math.max(0, b.bottom - c.bottom)}px ${Math.max(0, c.top - b.top)}px`;
+  }
+  if (need > room) el.style.maxHeight = Math.floor(room) + 'px';
+  if (!first) return;
+  const on = el.querySelector('[aria-selected="true"]');
+  if (on && on.offsetTop + on.offsetHeight > el.clientHeight) el.scrollTop = on.offsetTop - Math.max(0, (el.clientHeight - on.offsetHeight) / 2);
+}
+function closeDD(focus) {
+  const p = ddPop;
+  if (!p) return;
+  ddPop = null;
+  p.el.remove();
+  p.btn.setAttribute('aria-expanded', 'false');
+  if (focus && p.btn.isConnected) p.btn.focus({ preventScroll: true });
+}
+function chooseDD(ci) {
+  const p = ddPop, q = p && qById(p.qid);
+  if (!q) return closeDD();
+  const v = ci < 0 ? '' : q.choices[ci], was = rec(p.qid).dd[p.row] || '';
+  closeDD(true);
+  if (v === was) return;
+  const it = currentItem(), plain = !!it && qState(it.id) === ''; // before setDD: it clears checked/reveal itself
+  setDD(p.qid, p.row, v);
+  repaintPick(p.qid, plain);
+}
+// A tap elsewhere closes the list; a scroll does not (then the browser sends pointercancel instead of pointerup).
+document.addEventListener('pointerup', e => {
+  if (ddPop && !(e.target.closest && (ddPop.el.contains(e.target) || ddPop.btn.contains(e.target)))) closeDD();
+}, true);
+// While the list is open the keys are its own: ↑ ↓ Home End move, Enter chooses, Esc and Tab close.
+document.addEventListener('keydown', e => {
+  if (!ddPop) return;
+  if (!ddPop.el.isConnected || anySheet() || drawerOpen) { closeDD(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Tab') { closeDD(true); return; }
+  e.stopPropagation();
+  if (e.key === 'Escape') { e.preventDefault(); closeDD(true); return; }
+  const list = [...ddPop.el.children], i = list.indexOf(document.activeElement);
+  const to = { ArrowDown: i + 1, ArrowUp: i < 0 ? list.length - 1 : i - 1, Home: 0, End: list.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  list[clamp(to, 0, list.length - 1)].focus();
+}, true);
+window.addEventListener('resize', () => { if (ddPop) { if (ddPop.el.isConnected) placeDD(); else closeDD(); } });
 function openGoTo() {
   const n = currentItems().length;
   if (!n) return;
@@ -4380,7 +4467,8 @@ const ACT = {
     pick(el.dataset.qid, +el.dataset.i);
     repaintPick(el.dataset.qid, plain);
   },
-  'dd-open': el => openDDPicker(el.dataset.qid, +el.dataset.row),
+  'dd-open': openDD,
+  'dd-set': el => chooseDD(+el.dataset.ci),
   'check': () => { if (needsSignup()) return openAuth(); check(); coachLooked(); },
   'reveal': () => { if (needsSignup()) return openAuth(); reveal(); render(); coachLooked(); },
   'm-tg': (el, e) => {
@@ -4557,7 +4645,7 @@ $('#counter').addEventListener('click', openGoTo);
 /* swipes: question area and menu */
 let sw = null;
 elScroller.addEventListener('touchstart', e => {
-  if (e.touches.length !== 1 || drag || e.target.closest('[data-handle], textarea, input, select')) { sw = null; return; }
+  if (e.touches.length !== 1 || drag || e.target.closest('[data-handle], .dd-list, textarea, input, select')) { sw = null; return; }
   const t = e.touches[0];
   sw = { x: t.clientX, y: t.clientY };
 }, { passive: true });
@@ -5724,7 +5812,7 @@ const qById = id => QMAP.get(id) || (isDuelQ(id) ? Duel.qmap.get(id) : undefined
 // a duel question is closed while its answer is on the way and once it is graded
 const frozen = qid => (isDuelQ(qid) ? Duel.frozen(qid) : isLocked(currentItem()));
 const repaint = qid => (isDuelQ(qid) ? Duel.paintQ() : render());
-// Choosing an answer in a single / multiple question only flips its radio or tick — redraw that choice group in place,
+// Choosing an answer only flips a radio or a tick, or changes the text in a drop-down cell — redraw that group in place,
 // not the whole question. Replacing the markup of a long case on iPhone threw the scroll box back to the top and
 // dropped keyboard focus; here nothing moves. After «Проверить» / «Подглядеть» the verdict and the right answer have
 // to go, so then (plain === false) the question is redrawn in full (renderContent keeps the scroll position).
@@ -5736,6 +5824,13 @@ function repaintPick(qid, plain) {
       if (b.dataset.qid !== qid) return;
       hit = true;
       b.setAttribute('aria-checked', String(q.kind === 'single' ? r.sel === +b.dataset.i : r.multi.includes(+b.dataset.i)));
+    });
+  }
+  if (plain && !isDuelQ(qid) && q && q.kind === 'dropdown') {
+    elContent.querySelectorAll('.dd-btn').forEach(b => {
+      if (b.dataset.qid !== qid) return;
+      hit = true;
+      b.firstElementChild.textContent = r.dd[+b.dataset.row] || T('выберите ответ');
     });
   }
   if (!hit) repaint(qid);
