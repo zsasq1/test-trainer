@@ -20,7 +20,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
 const SMALL = { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1280, height: 820 } };
 const user = (setId, course, o = {}) => ({ lang: 'ru', fac: 'lech', setId, course, category: 'dropdown', coach: 'done', tour: { intro: 1, main: 1 }, checks: 3, starred: {}, ...o });
-const TOPKA = user('bundle.3/topka', 3), PSY = user('bundle.5/psihiatriya-medicinskaya-psihologiya', 5);
+const TOPKA = user('bundle.3/topka', 3), PSY = user('bundle.5/psihiatriya-medicinskaya-psihologiya', 5), HYG = user('bundle.3/gigiena', 3);
 
 const srv = await serveStatic(ROOT, 8877);
 const browser = await pw.webkit.launch(WEBKIT ? { executablePath: WEBKIT } : {});
@@ -50,7 +50,7 @@ const place = p => p.evaluate(() => {
   const row = el.closest('tr').getBoundingClientRect(), b = r.width > c.width + 4 ? row : c;
   const s = document.getElementById('scroller').getBoundingClientRect(), up = el.classList.contains('up'), over = !!el.style.top;
   return {
-    up, over, gap: Math.round(up ? b.top - r.bottom : r.top - b.bottom), wide: r.width >= c.width - 1, left: r.width <= c.width + 4 || r.top >= row.bottom || r.bottom <= row.top,
+    up, over, gap: Math.round(up ? b.top - r.bottom : r.top - b.bottom), wide: r.width >= c.width - 1, column: r.left >= el.closest('td').getBoundingClientRect().left - 2, left: r.width <= c.width + 4 || r.top >= row.bottom || r.bottom <= row.top,
     inside: r.top >= s.top - 1 && r.bottom <= s.bottom + 1 && r.left >= s.left - 1 && r.right <= s.right + 1,
     cut: el.scrollWidth > el.clientWidth + 1, scrolls: el.scrollHeight > el.clientHeight + 1, h: Math.round(r.height), n: el.querySelectorAll('.dd-opt:not(.none)').length
   };
@@ -105,7 +105,7 @@ try {
   await p.ctx.close();
 
   // все вопросы файла, каждая ячейка: список целиком на видимой части вопроса
-  async function sweep(q, name) {
+  async function sweep(q, name, column) { // column — левый столбец не закрыт ни в одной строке
     const total = await q.$eval('#counter', e => +(e.textContent.match(/из (\d+)/) || [])[1]);
     const bad = []; let ups = 0, inner = 0, lists = 0, tall = 0, overs = 0;
     for (let i = 0; i < total; i++) {
@@ -116,7 +116,7 @@ try {
         await q.waitForTimeout(5);
         const x = await place(q); lists++;
         if (x.up) ups++; if (x.over) overs++; if (x.scrolls) inner++; tall = Math.max(tall, x.h);
-        if (x.cut || !x.inside || (!x.over && (x.gap < 0 || x.gap > 5 || !x.left))) bad.push({ i: i + 1, r, pass, ...x });
+        if (x.cut || !x.inside || (!x.over && (x.gap < 0 || x.gap > 5 || !x.left)) || (column && !x.column)) bad.push({ i: i + 1, r, pass, ...x });
         if (pass === 1) await q.$$eval('.dd-opt', o => o.reduce((a, b) => (b.textContent.length > a.textContent.length ? b : a)).click());
         else await q.$eval(cell(r), b => b.click());
       }
@@ -125,14 +125,18 @@ try {
     }
     console.log(`     ${name}: вопросов ${total}, списков ${lists}, вверх ${ups}, поверх ячейки ${overs}, с прокруткой внутри ${inner}, самый высокий ${tall} px`);
     if (bad.length) console.log('     ' + bad.slice(0, 5).map(b => JSON.stringify(b)).join('\n     '));
-    ok(lists > 0 && !bad.length, `${name}: все списки целиком на экране, у своей ячейки, текст не обрезан` + (bad.length ? ` — кроме ${bad.length}` : ''));
+    ok(lists > 0 && !bad.length, `${name}: все списки целиком на экране, у своей ячейки, текст не обрезан${column ? ', левый столбец виден' : ''}` + (bad.length ? ` — кроме ${bad.length}` : ''));
     return { ups, overs };
   }
   console.log('\n4. Все вопросы на выпадающий список: место и размер');
-  const a = await visit(PHONE, TOPKA); const u1 = await sweep(a, '«Топка», телефон'); await a.ctx.close();
-  const b = await visit(PHONE, PSY); const u2 = await sweep(b, '«Психиатрия» (ответы до 500 букв), телефон');
-  await b.ctx.close();
-  const c = await visit(SMALL, TOPKA); const u3 = await sweep(c, '«Топка», маленький телефон 320×568'); await c.ctx.close();
+  const run = async (opt, st, name, column) => { const q = await visit(opt, st), r = await sweep(q, name, column); await q.ctx.close(); return r; };
+  const [u1, u2, u3] = await Promise.all([ // каждый — в своём окне, одновременно
+    run(PHONE, TOPKA, '«Топка», телефон'),
+    run(PHONE, PSY, '«Психиатрия» (ответы до 500 букв), телефон'),
+    run(SMALL, TOPKA, '«Топка», маленький телефон 320×568'),
+    run(DESK, PSY, '«Психиатрия», компьютер', true),
+    run(DESK, HYG, '«Гигиена», компьютер', true)
+  ]);
   ok(u1.ups + u2.ups + u3.ups > 0, 'снизу нет места — открывается вверх');
   ok(u2.overs > 0, 'ответ длиннее экрана — список поверх ячейки, а не за краем');
 
@@ -172,9 +176,20 @@ try {
   ok(await d.evaluate(() => document.activeElement.matches('.dd-btn[data-row="0"]')), 'фокус вернулся на ячейку');
   await d.keyboard.press('Enter'); await d.waitForSelector('.dd-list'); await d.keyboard.press('Escape'); await d.waitForTimeout(100);
   ok(await opened(d) === 0 && await cellText(d, 0) === v, 'Esc — закрыт, ответ прежний');
-  await d.click(cell(1)); await d.waitForSelector('.dd-list'); await d.mouse.click(700, 700); await d.waitForTimeout(100);
+  await d.click(cell(1)); await d.waitForSelector('.dd-list');
+  ok(await d.evaluate(() => document.activeElement.matches('.dd-list') && !document.querySelector('.dd-opt:focus-visible')), 'открыл мышью — ни один вариант не обведён рамкой');
+  await d.keyboard.press('ArrowDown');
+  ok(await d.evaluate(() => [...document.querySelectorAll('.dd-opt')].indexOf(document.activeElement)) === 0, '…а ↓ сразу встаёт на первый');
+  await d.mouse.click(700, 700); await d.waitForTimeout(100);
   ok(await opened(d) === 0, 'щелчок мимо закрывает');
   await d.ctx.close();
+  const g = await visit(DESK, HYG);
+  for (let i = 0; i < 300; i++) { // вопрос с длинными ответами: список — по ширине ячейки
+    if (await g.$eval('#content .prompt', e => /расфасованной воды/.test(e.textContent))) break;
+    await g.$eval('#nextBtn', b => b.click()); await g.waitForTimeout(5);
+  }
+  await g.click(cell(0)); await g.waitForSelector('.dd-list'); await shot(g, 'dd-6-desktop-long');
+  await g.ctx.close();
 
   console.log('\n7. По-арабски, тёмная тема');
   const ar = await visit({ ...PHONE, colorScheme: 'dark' }, { ...TOPKA, lang: 'ar' });

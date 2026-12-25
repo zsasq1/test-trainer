@@ -219,9 +219,9 @@ button:disabled{cursor:default}
 .dd-btn[aria-expanded="true"] .i{transform:rotate(180deg)}
 .dd-val{display:block;padding:3px 6px}
 /* its answers drop down right under the cell (above it, if there is no room below) and scroll together with the question;
-   at least as wide as the cell, long answers — up to the whole table */
+   as wide as the cell, so the left column stays in sight; only a narrow cell (a phone) lets long answers take up to 340px */
 .dd{position:relative}
-.dd-list{position:absolute;z-index:5;top:calc(100% + 3px);inset-inline-end:-1px;width:max-content;min-width:calc(100% + 2px);max-width:calc(200% + 4px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--surface);border:1px solid var(--ink-line);border-radius:4px;box-shadow:0 10px 28px var(--shadow),0 2px 6px var(--shadow);transform-origin:top;animation:dd-in .16s var(--ease-out)}
+.dd-list{position:absolute;z-index:5;top:calc(100% + 3px);inset-inline-end:-1px;width:max-content;min-width:calc(100% + 2px);max-width:max(100% + 2px,min(200% + 4px,340px));overflow-y:auto;outline:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--surface);border:1px solid var(--ink-line);border-radius:4px;box-shadow:0 10px 28px var(--shadow),0 2px 6px var(--shadow);transform-origin:top;animation:dd-in .16s var(--ease-out)}
 .dd-list.up{top:auto;bottom:calc(100% + 3px);transform-origin:bottom}
 .dd-opt{width:100%;min-height:42px;display:flex;align-items:center;gap:8px;padding:8px 10px;text-align:start;font-size:1em;line-height:1.3;color:var(--q);background:transparent;border-radius:0}
 .dd-opt+.dd-opt{border-top:1px solid var(--line-soft)}
@@ -3778,7 +3778,7 @@ function haptic() {
 /* ---------- specific sheets ---------- */
 // The answers of a drop-down cell: a list right under it, inside the question, so it scrolls along. One at a time.
 let ddPop = null; // { el, btn, qid, row }
-function openDD(btn) {
+function openDD(btn, e) {
   const qid = btn.dataset.qid, row = +btn.dataset.row, q = qById(qid);
   const same = !!ddPop && ddPop.btn === btn;
   closeDD();
@@ -3794,7 +3794,10 @@ function openDD(btn) {
   btn.setAttribute('aria-expanded', 'true');
   ddPop = { el, btn, qid, row };
   placeDD(true);
-  (el.querySelector('[aria-selected="true"]') || el.firstElementChild).focus({ preventScroll: true }); // arrows and Enter work at once
+  // arrows and Enter work at once; opened with a finger or a mouse, no answer is framed as if it were already chosen
+  const kb = !!e && e.detail === 0;
+  if (!kb) el.tabIndex = -1;
+  (kb ? el.querySelector('[aria-selected="true"]') || el.firstElementChild : el).focus({ preventScroll: true });
 }
 // Below the cell, or above it when it fits only there; a list longer than the room scrolls inside itself.
 // A list wider than its cell keeps clear of the whole row: what is being matched, on the left, stays readable.
@@ -3851,7 +3854,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Tab') { closeDD(true); return; }
   e.stopPropagation();
   if (e.key === 'Escape') { e.preventDefault(); closeDD(true); return; }
-  const list = [...ddPop.el.children], i = list.indexOf(document.activeElement);
+  const list = [...ddPop.el.children], at = list.indexOf(document.activeElement), i = at < 0 ? list.findIndex(x => x.getAttribute('aria-selected') === 'true') : at;
   const to = { ArrowDown: i + 1, ArrowUp: i < 0 ? list.length - 1 : i - 1, Home: 0, End: list.length - 1 }[e.key];
   if (to === undefined) return;
   e.preventDefault();
