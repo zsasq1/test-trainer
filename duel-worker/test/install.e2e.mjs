@@ -1,7 +1,9 @@
-// Плашка «Установите тренажёр», в настоящем WebKit: на iPhone — шаги «Поделиться → На экран „Домой“» (из Telegram —
-// сначала «Открыть в Safari»), на Android и компьютере — окно установки самого браузера (beforeinstallprompt).
-// Не появляется в установленном приложении, поверх подсказок новичку, в меню; «Не сейчас» — вернётся через 3 дня.
+// Плашка «Установите тренажёр» и анимация «Как установить», в настоящем WebKit.
+// iPhone, iPad, Android и Mac без своего окна установки: телефон на экране сам проходит все нажатия, шаги рядом подсвечиваются
+// (вкладки iOS 18 / 26 / 27, нужная выбрана сама). Chrome и Edge: окно установки самого браузера (beforeinstallprompt).
+// Плашка не появляется в установленном приложении, поверх подсказок новичку, в меню; «Не сейчас» — вернётся через 3 дня.
 // Запуск (сначала python3 собрать.py): NODE_PATH=<playwright-core> npm run test:install
+// Сценарии идут параллельно (~полминуты). Только часть: ONLY='iOS 27|Mac' npm run test:install; снимки: SHOTS=<папка>
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,27 +14,33 @@ const require = createRequire(import.meta.url);
 const pw = require('playwright-core');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const SHOTS = process.env.SHOTS || '';
-let passed = 0, failed = 0;
-const ok = (c, m) => { if (c) { passed++; console.log('  ✓ ' + m); } else { failed++; console.log('  ✗ ' + m); } return c; };
+const SHOTS = process.env.SHOTS || '', ONLY = process.env.ONLY ? new RegExp(process.env.ONLY, 'i') : null;
 const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png') }); };
-const errors = [];
+// Safari 26+ пишет в адресной строке браузера замороженный номер системы (18_7) — настоящий только в Version/
+const safari = (ver, os = '18_7') => `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${ver} Mobile/15E148 Safari/604.1`;
 const UA = {
-  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
+  iphone: safari('18.5', '18_5'),
+  iphone26: safari('26.1'),
+  iphone27: safari('27.0'),
   iphoneChrome: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/138.0.7204.156 Mobile/15E148 Safari/604.1',
+  telegram: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15', // iPad представляется так же
   android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36',
   macChrome: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36'
 };
-const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const phone = (width, height) => ({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const PHONE = phone(390, 844), LOW = phone(390, 700), SMALL = phone(320, 568), TABLET = phone(820, 1180);
 const DESK = { viewport: { width: 1280, height: 820 } };
 const OLD = { lang: 'ru', fac: 'lech', setId: 'bundle.3/topka', course: 3, tour: { intro: 1, main: 1 }, checks: 3, starred: {} }; // заходил раньше
 const WAIT = 5000 + 1500; // плашка ждёт 5 секунд спокойного экрана
+const DAY = 864e5;
 
 const srv = await serveStatic(ROOT, 8875);
 const browser = await pw.webkit.launch(fs.existsSync(WEBKIT) ? { executablePath: WEBKIT } : {});
-// pre — что подложить до загрузки страницы: { standalone, telegram, android }
-async function visit(opt, ua, stored, pre = {}) {
+// pre — что подложить до загрузки страницы: { standalone, telegram, android, ipad }
+async function visit(t, opt, ua, stored, pre = {}) {
   const ctx = await browser.newContext({ ...opt, userAgent: ua });
+  t.ctxs.push(ctx);
   await ctx.route(u => !u.href.startsWith(srv.url), r => r.fulfill({ status: 404, body: '' }));
   await ctx.addInitScript(([st, pre]) => {
     window.__trMiss = new Set();
@@ -40,13 +48,13 @@ async function visit(opt, ua, stored, pre = {}) {
     if (pre.standalone) Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true });
     if (pre.telegram) window.TelegramWebviewProxy = { postEvent() {} };
     if (pre.android) Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'Linux armv8l' });
+    if (pre.ipad) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
   }, [stored ? JSON.stringify(stored) : null, pre]);
   const p = await ctx.newPage();
-  p.on('pageerror', e => errors.push(e.message));
-  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+  p.on('pageerror', e => t.errors.push(e.message));
+  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) t.errors.push('console: ' + m.text()); });
   await p.goto(srv.url + 'index.html');
-  await p.waitForSelector('#content .q', { timeout: 10000 }).catch(() => {});
-  p.ctx = ctx;
+  await p.waitForSelector('#content .q', { timeout: 15000 }).catch(() => {});
   return p;
 }
 const card = p => p.$('.inst.show');
@@ -58,135 +66,377 @@ const offer = (p, outcome = 'accepted') => p.evaluate(o => {
   e.userChoice = Promise.resolve({ outcome: o });
   window.dispatchEvent(e);
 }, outcome);
-const DAY = 864e5;
 
-try {
-  console.log('1. iPhone, Safari');
-  const p = await visit(PHONE, UA.iphone, OLD);
+/* ---------- окно «Как установить» ---------- */
+// на компьютере меню открыто всегда; настройки остаются раскрытыми, если их уже открывали
+const settings = async p => {
+  if (await p.isVisible('#menuBtn')) { await p.click('#menuBtn'); await p.waitForTimeout(400); }
+  if (!(await p.isVisible('[data-act="m-install"]'))) { await p.click('[data-act="m-settings"]'); await p.waitForTimeout(300); }
+};
+// остановить анимацию на шаге i и дождаться, пока картинка уляжется: {x, y — центр цели q в долях картинки, …края в px}
+async function still(p, i, q) {
+  await p.click(`.how-step[data-i="${i}"]`); await p.click('.how-pp'); await p.waitForTimeout(650);
+  return p.evaluate(q => { const e = document.querySelector('.ip ' + q).getBoundingClientRect(), s = document.querySelector('.how-stage').getBoundingClientRect(); return { x: (e.left + e.width / 2 - s.left) / s.width, y: (e.top + e.height / 2 - s.top) / s.height, top: e.top - s.top, bottom: s.bottom - e.bottom, in: e.top >= s.top && e.bottom <= s.bottom && e.left >= s.left && e.right <= s.right }; }, q);
+}
+// ☰ → Настройки → «Установить приложение»: не ждать плашку 5 секунд
+async function openHow(p) {
+  await settings(p);
+  await p.click('[data-act="m-install"]');
+  await p.waitForSelector('.sheet.how .how-stage', { timeout: 5000 });
+  await record(p);
+}
+const steps = p => p.$$eval('.sheet.how .inst-steps li', ls => ls.map(l => ({ t: l.textContent.trim(), icon: !!l.querySelector('.inst-k svg'), did: !!l.querySelector('.how-step.did'), n: l.querySelector('.inst-n').textContent.trim() })));
+const tab = p => p.$$eval('.how-tab', ts => ({ all: ts.map(t => t.textContent), on: ts.filter(t => t.classList.contains('on') && t.getAttribute('aria-pressed') === 'true').map(t => +t.dataset.v) }));
+const say = ss => '     ' + ss.map(s => s.t.slice(0, 48)).join(' | ');
+// Записывает всё, что делает анимация: сцены (классы .ip), подсвеченный шаг, куда попало кольцо при каждом нажатии
+const record = p => p.evaluate(() => {
+  const FLAGS = ['win', 'pg', 'mn', 'sh', 'fl', 'fm', 'dn', 'ap'], sheet = document.querySelector('.sheet.how');
+  const R = window.__film = { scenes: [], hits: [], ring: new Set() };
+  let node = null, last = null;
+  const look = () => {
+    const ip = sheet.querySelector('.ip'); if (!ip) return;
+    if (ip === node && ip.className === last) return;
+    node = ip; last = ip.className;
+    const cur = [...sheet.querySelectorAll('.how-step[aria-current="step"]')], win = ip.querySelector('.ip-win');
+    R.scenes.push({ k: ip.className.split(/\s+/).filter(c => FLAGS.includes(c)).join(' '), step: cur.length === 1 && cur[0].classList.contains('on') && sheet.querySelectorAll('.how-step.on').length === 1 ? +cur[0].dataset.i : 'подсвечено ' + cur.length, tr: win ? getComputedStyle(win).transform : '' });
+  };
+  look();
+  new MutationObserver(ms => {
+    look();
+    for (const m of ms) {
+      const el = m.target, was = (m.oldValue || '').split(/\s+/);
+      if (el.classList.contains('ip-tap') && el.classList.contains('go')) R.ring.add(getComputedStyle(el.firstElementChild).animationName);
+      if (!el.classList.contains('hit') || was.includes('hit')) continue;
+      const r = el.getBoundingClientRect(), s = sheet.querySelector('.how-stage').getBoundingClientRect(), q = sheet.querySelector('.ip-tap').getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
+      R.hits.push({ el: (el.className.replace(/\s*\bhit\b/, '') || el.parentElement.className), on: x > r.left && x < r.right && y > r.top && y < r.bottom, seen: x > s.left && x < s.right && y > s.top && y < s.bottom, off: [Math.round(x - r.left - r.width / 2), Math.round(y - r.top - r.height / 2)] });
+    }
+  }).observe(sheet, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true, childList: true });
+});
+const film = p => p.evaluate(() => ({ scenes: window.__film.scenes, hits: window.__film.hits, ring: [...window.__film.ring] }));
+// ждёт, пока анимация дойдёт до сцены с классом c, а потом начнётся сначала
+const loop = (p, c = 'ap') => p.waitForFunction(c => { const s = window.__film.scenes, i = s.findIndex(x => x.k.split(' ').includes(c)); return i > 0 && s.slice(i).some(x => !x.k); }, c, { timeout: 45000, polling: 200 });
+const NEW = ['', 'win', 'win pg', 'win pg mn', 'win pg sh', 'win pg sh fl', 'win pg sh fl fm', 'pg sh fl fm dn', 'pg sh fl fm dn ap', ''];
+const NO_MENU = NEW.filter(k => k !== 'win pg mn');
+function checkFilm(t, f, scenes, stepNos, taps) {
+  const n = scenes.length;
+  t.ok(JSON.stringify(f.scenes.slice(0, n).map(s => s.k)) === JSON.stringify(scenes), 'сцены по порядку до открытого приложения и снова сначала' + (JSON.stringify(f.scenes.slice(0, n).map(s => s.k)) === JSON.stringify(scenes) ? '' : ': ' + JSON.stringify(f.scenes.map(s => s.k))));
+  const got = f.scenes.slice(0, n).map(s => s.step).join(' ');
+  t.ok(got === stepNos, 'в каждой сцене подсвечен ровно один, нужный шаг: ' + got);
+  checkHits(t, f, taps);
+}
+function checkHits(t, f, taps) {
+  const bad = f.hits.filter(h => !h.on || !h.seen || Math.hypot(...h.off) > 3); // центр кольца — в центре кнопки
+  t.ok(f.hits.length >= taps.length && taps.every((c, i) => f.hits[i].el.split(/\s+/).includes(c)) && !bad.length, 'кольцо каждый раз точно на цели и на виду: ' + (bad.length ? JSON.stringify(bad) : f.hits.map(h => '.' + h.el.split(/\s+/).pop()).join(' ')));
+}
+// окно: в пределах экрана, без прокрутки вбок, надписи вкладок не обрезаны
+async function checkFit(t, p, what) {
+  await p.waitForTimeout(350); // окно ещё выезжает снизу
+  const g = await p.evaluate(() => {
+    const s = document.querySelector('.sheet.how'), r = s.getBoundingClientRect(), b = document.querySelector('.how-body'), st = document.querySelector('.how-stage').getBoundingClientRect();
+    return { in: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1, wide: b.scrollWidth - b.clientWidth, doc: document.documentElement.scrollWidth - innerWidth, down: b.scrollHeight - b.clientHeight, stage: Math.round(st.height), cut: [...document.querySelectorAll('.how-tab,.how-step')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim()), close: document.querySelector('.sheet.how [data-s="close"]').getBoundingClientRect().height };
+  });
+  t.ok(g.in && g.wide <= 0 && g.doc <= 0 && !g.cut.length, `${what}: в экране, вбок не прокручивается` + (g.cut.length ? '; обрезано: ' + g.cut.join(' | ') : '') + ` (картинка ${g.stage} px, вниз ещё ${g.down} px)` + (g.in && g.wide <= 0 && g.doc <= 0 ? '' : ' ' + JSON.stringify(g)));
+  return g;
+}
+
+/* ---------- сценарии ---------- */
+const list = [];
+const scenario = (title, run) => { if (!ONLY || ONLY.test(title)) list.push({ title, run }); };
+
+scenario('iPhone, Safari 18: плашка → анимация', async t => {
+  const p = await visit(t, PHONE, UA.iphone, OLD);
   await p.waitForTimeout(3000);
-  ok(!(await card(p)), 'сразу не выскакивает — ждёт, пока экран успокоится');
+  t.ok(!(await card(p)), 'сразу не выскакивает — ждёт, пока экран успокоится');
   await p.waitForSelector('.inst.show', { timeout: WAIT });
+  await p.waitForTimeout(400); // плашка ещё выезжает
   const c = await p.evaluate(() => {
     const el = document.querySelector('.inst'), r = el.getBoundingClientRect(), bar = document.getElementById('bottombar').getBoundingClientRect();
     return { h: Math.round(r.height), text: el.textContent, above: r.bottom <= bar.top + 1, inside: r.left >= 0 && r.right <= innerWidth, lift: getComputedStyle(document.documentElement).getPropertyValue('--inst-lift') };
   });
-  ok(/Установите тренажёр/.test(c.text) && /На весь экран и без интернета/.test(c.text) && /Установить/.test(c.text), 'плашка: «Установите тренажёр», «На весь экран и без интернета», кнопка «Установить»');
-  ok(c.above && c.inside, 'над кнопками внизу, в пределах экрана');
-  ok(c.h <= 120, 'невысокая: ' + c.h + ' px');
-  ok(parseInt(c.lift) > 40, 'всплывающие сообщения поднимаются над ней (--inst-lift ' + c.lift.trim() + ')');
-  await p.waitForTimeout(400); await shot(p, 'install-1-iphone');
+  t.ok(/Установите тренажёр/.test(c.text) && /На весь экран и без интернета/.test(c.text) && /Установить/.test(c.text), 'плашка: «Установите тренажёр», «На весь экран и без интернета», кнопка «Установить»');
+  t.ok(c.above && c.inside, 'над кнопками внизу, в пределах экрана');
+  t.ok(c.h <= 120, 'невысокая: ' + c.h + ' px');
+  t.ok(parseInt(c.lift) > 40, 'всплывающие сообщения поднимаются над ней (--inst-lift ' + c.lift.trim() + ')');
+  await shot(p, 'install-1-iphone');
   await p.click('.inst [data-inst="go"]');
-  await p.waitForSelector('.sheet .inst-steps');
-  const steps = await p.$$eval('.sheet .inst-steps li', ls => ls.map(l => ({ t: l.textContent.trim(), icon: !!l.querySelector('.inst-k svg') })));
-  console.log('     ' + steps.map(s => s.t.slice(0, 60)).join(' | '));
-  ok(steps.length === 3 && /Поделиться/.test(steps[0].t) && /внизу экрана/.test(steps[0].t) && steps[0].icon, '«Установить» → шаг 1: «Поделиться» внизу экрана, с её значком');
-  ok(/На экран „Домой“/.test(steps[1].t) && steps[1].icon && /Добавить/.test(steps[2].t), 'шаг 2: «На экран „Домой“», шаг 3: «Добавить»');
-  ok(!(await card(p)), 'плашка ушла');
-  await p.waitForTimeout(300); await shot(p, 'install-2-steps');
-  await p.click('.sheet [data-s="close"]');
+  await p.waitForSelector('.sheet.how .how-stage');
+  await record(p);
+  const s = await steps(p), tb = await tab(p);
+  t.log(say(s));
+  t.ok(tb.on.join() === '18' && tb.all.join('|') === 'iOS 18 и ниже|iOS 26|iOS 27', '«Установить» → окно с анимацией, сама выбрана вкладка «iOS 18 и ниже»');
+  t.ok(s.length === 4 && /Откройте тренажёр в Safari/.test(s[0].t) && s[0].did && !s[0].n, '4 шага; первый уже сделан — галочка вместо номера');
+  t.ok(/Поделиться/.test(s[1].t) && /внизу экрана/.test(s[1].t) && s[1].icon, 'шаг 2: «Поделиться» внизу экрана, с её значком');
+  t.ok(/Прокрутите вниз/.test(s[2].t) && /На экран „Домой“/.test(s[2].t) && s[2].icon && /Добавить/.test(s[3].t), 'шаг 3: прокрутить и «На экран „Домой“», шаг 4: «Добавить»');
+  t.ok(!(await card(p)), 'плашка ушла');
+  const g = await still(p, 2, '.t-menu');
+  t.ok(Math.abs(g.x - .5) < .02 && g.in && g.bottom < 40, 'на картинке «Поделиться» — внизу посередине, как в Safari 18');
+  await shot(p, 'install-2-ios18');
+  await p.click('.how-step[data-i="1"]'); await record(p);
+  await loop(p);
+  checkFilm(t, await film(p), NO_MENU, '1 1 2 3 3 4 4 4 1', ['ip-saf', 't-menu', 't-add', 't-ok', 'ip-our']);
+  await p.click('.sheet.how [data-s="close"]');
   const st = await store(p);
-  ok(st.until > Date.now() + 2.5 * DAY && st.until < Date.now() + 3.5 * DAY, 'открыл шаги — плашка отдыхает 3 дня');
+  t.ok(st.until > Date.now() + 2.5 * DAY && st.until < Date.now() + 3.5 * DAY, 'посмотрел — плашка отдыхает 3 дня');
   await p.reload(); await p.waitForSelector('#content .q'); await p.waitForTimeout(WAIT);
-  ok(!(await card(p)), 'после перезагрузки не появляется');
-  await p.click('#menuBtn'); await p.waitForTimeout(400);
-  await p.click('[data-act="m-settings"]'); await p.waitForTimeout(300);
-  ok(await p.$('[data-act="m-install"]').then(Boolean), 'в настройках есть «Установить приложение»');
+  t.ok(!(await card(p)), 'после перезагрузки не появляется');
+  await settings(p);
+  t.ok(await p.$('[data-act="m-install"]').then(Boolean), 'в настройках есть «Установить приложение»');
   await p.click('[data-act="m-install"]');
-  await p.waitForSelector('.sheet .inst-steps', { timeout: 3000 });
-  ok(true, '…и открывает те же шаги');
-  await p.ctx.close();
+  await p.waitForSelector('.sheet.how .inst-steps', { timeout: 3000 });
+  t.ok(true, '…и открывает ту же анимацию');
+});
 
-  console.log('\n2. «Не сейчас» и меню');
-  const n = await visit(PHONE, UA.iphone, OLD);
+for (const [v, ua, side] of [[26, UA.iphone26, '…'], [27, UA.iphone27, '≡']]) scenario(`iPhone, Safari ${v}: вся анимация`, async t => {
+  const p = await visit(t, LOW, ua, OLD);
+  await openHow(p);
+  const s = await steps(p), tb = await tab(p);
+  t.log(say(s));
+  t.ok(tb.on.join() === String(v), `система в строке браузера заморожена на 18_7, а выбрана iOS ${v} — по Version/`);
+  t.ok(s.length === 6 && s[0].did && /Нажмите значок/.test(s[1].t) && /внизу экрана/.test(s[1].t) && s[1].icon && /Поделиться/.test(s[2].t) && /Показать больше/.test(s[3].t) && /Добавить на экран „Домой“/.test(s[4].t) && /«Добавить» — готово/.test(s[5].t), `6 шагов: ${side} → «Поделиться» → «Показать больше» → «На экран „Домой“» → «Добавить»`);
+  const g = await p.evaluate(() => {
+    const m = document.querySelector('.ip .t-menu'), r = m.getBoundingClientRect(), b = document.querySelector('.ip-bar').getBoundingClientRect(), x = (r.left + r.width / 2 - b.left) / b.width;
+    return { x, url: !!m.closest('.ip-url'), key: document.querySelectorAll('.how-step')[1].querySelector('svg').innerHTML === m.querySelector('svg').innerHTML };
+  });
+  t.ok(v === 26 ? g.x > .85 && !g.url : g.x < .35 && g.url, v === 26 ? 'кнопка меню «…» — справа от адреса' : 'кнопка меню — слева в адресной строке');
+  t.ok(g.key, 'значок в шаге 2 тот же, что на кнопке');
+  await checkFit(t, p, '390×700');
+  await loop(p);
+  const f = await film(p);
+  checkFilm(t, f, NEW, '1 1 2 3 4 5 6 6 6 1', ['ip-saf', 't-menu', 't-share', 't-more', 't-add', 't-ok', 'ip-our']);
+  t.ok(f.scenes[1].tr !== 'none' && f.ring.join() === 'ipTap', 'сайт вырастает из значка (движение есть), кольцо сжимается на цели');
+  await shot(p, 'install-2-ios' + v);
+});
+
+scenario('Вкладки, перемотка, пауза, закрытие', async t => {
+  const p = await visit(t, PHONE, UA.iphone, OLD);
+  await openHow(p);
+  const cls = () => p.$eval('.ip', e => e.className), cur = () => p.$$eval('.how-step[aria-current="step"]', s => s.map(x => +x.dataset.i).join());
+  await p.click('.how-tab[data-v="27"]');
+  t.ok((await tab(p)).on.join() === '27' && (await steps(p)).length === 6 && /\bv27\b/.test(await cls()) && await p.$('.ip-menu').then(Boolean), 'вкладка iOS 27: 6 шагов, другая картинка');
+  t.ok(await p.evaluate(() => !document.querySelector('.ip').className.includes('win')) && await cur() === '1', '…и анимация с начала');
+  const x27 = (await still(p, 2, '.t-menu')).x;
+  await p.click('.how-tab[data-v="26"]');
+  t.ok((await tab(p)).on.join() === '26' && x27 < .4 && (await still(p, 2, '.t-menu')).x > .65, 'вкладка iOS 26: кнопка меню справа, а не слева');
+  await p.click('.how-tab[data-v="18"]');
+  t.ok((await steps(p)).length === 4 && !(await p.$('.ip-menu')), 'вкладка iOS 18: 4 шага, без меню');
+  await p.click('.how-tab[data-v="27"]');
+  await p.click('.how-step[data-i="4"]');
+  t.ok(await cur() === '4' && /\bsh\b/.test(await cls()) && !/\bfl\b/.test(await cls()), 'нажал на шаг 4 — сразу «Поделиться» с «Показать больше»');
+  await p.waitForFunction(() => /\bfl\b/.test(document.querySelector('.ip').className), null, { timeout: 5000 });
+  t.ok(await cur() === '5', '…и дальше идёт сама: шаг 5');
+  await p.click('.how-step[data-i="1"]');
+  t.ok(await cur() === '1' && !/\b(win|pg|sh)\b/.test(await cls()), 'нажал на шаг 1 — с начала');
+  await p.click('.how-step[data-i="2"]');
+  await p.click('.how-stage [data-s="pp"]');
+  const was = await cls(), lbl = () => p.$eval('.how-pp', e => e.getAttribute('aria-label'));
+  t.ok(await p.$eval('.how-stage', e => e.classList.contains('off')) && await lbl() === 'Продолжить анимацию', 'нажал на картинку — остановилась, видна кнопка «продолжить»');
+  await p.waitForTimeout(3200);
+  t.ok(await cls() === was && await cur() === '2', 'на паузе стоит на месте');
+  await shot(p, 'install-3-pause');
+  await p.click('.how-stage [data-s="pp"]');
+  t.ok(await lbl() === 'Остановить анимацию' && !(await p.$('.how-stage.off')), 'нажал ещё раз — продолжилась');
+  await p.waitForFunction(k => document.querySelector('.ip').className !== k, was, { timeout: 5000 });
+  await p.click('.how-stage [data-s="pp"]'); await p.click('.how-step[data-i="3"]');
+  t.ok(!(await p.$('.how-stage.off')) && await cur() === '3', 'шаг, нажатый на паузе, снова запускает анимацию');
+  const count = () => p.evaluate(() => window.__film.scenes.length);
+  await p.click('.sheet.how [data-s="close"]');
+  await p.waitForTimeout(400);
+  const n = await count();
+  t.ok(!(await p.$('.sheet.how')), '× закрывает окно');
+  await p.waitForTimeout(3500);
+  t.ok(await count() === n && !t.errors.length, 'после закрытия анимация не работает впустую');
+  await settings(p);
+  await p.click('[data-act="m-install"]'); await p.waitForSelector('.sheet.how .how-stage');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  t.ok(!(await p.$('.sheet.how')), 'Escape тоже закрывает');
+});
+
+scenario('Меньше движения (prefers-reduced-motion)', async t => {
+  const p = await visit(t, { ...PHONE, reducedMotion: 'reduce' }, UA.iphone27, OLD);
+  await openHow(p);
+  await p.waitForFunction(() => window.__film.scenes.some(s => /\bsh\b/.test(s.k)), null, { timeout: 20000 });
+  const f = await film(p);
+  t.ok(JSON.stringify(f.scenes.slice(0, 5).map(s => s.k)) === JSON.stringify(NEW.slice(0, 5)), 'анимация идёт, шаги те же');
+  t.ok(f.scenes[1].tr === 'none' && !/transform/.test(await p.$eval('.ip-win', e => getComputedStyle(e).transitionProperty)), 'сцены сменяются проявлением, ничего не летает');
+  t.ok(f.ring.join() === 'ipTapRM', 'кольцо появляется на месте, без сжатия');
+  checkHits(t, f, ['ip-saf', 't-menu', 't-share']);
+});
+
+scenario('Маленький экран 320×568', async t => {
+  const p = await visit(t, SMALL, UA.iphone, OLD);
+  await openHow(p);
+  for (const v of [18, 26, 27]) {
+    await p.click(`.how-tab[data-v="${v}"]`);
+    await checkFit(t, p, 'iOS ' + v);
+    // каждую цель надо видеть и на низкой картинке: останавливаемся на каждом шаге и смотрим, где она
+    const n = (await steps(p)).length, sel = v === 18 ? { 2: '.t-menu', 4: '.t-ok' } : { 2: '.t-menu', 3: '.t-share', 4: '.ip-sh .t-more', 5: '.ip-full .t-add', 6: '.t-ok' };
+    const out = [];
+    for (const [i, q] of Object.entries(sel)) {
+      const r = await still(p, i, q);
+      if (!r.in) out.push(`шаг ${i} ${q}: сверху ${Math.round(r.top)}, снизу ${Math.round(r.bottom)}`);
+    }
+    t.ok(n === (v === 18 ? 4 : 6) && !out.length, `iOS ${v}: все нажимаемые кнопки целиком на картинке` + (out.length ? ' — ' + out.join('; ') : ''));
+    if (v === 26) await shot(p, 'install-4-small');
+  }
+});
+
+scenario('«Не сейчас» и меню', async t => {
+  const n = await visit(t, PHONE, UA.iphone, OLD);
   await n.waitForSelector('.inst.show', { timeout: WAIT });
   await n.click('#menuBtn'); await n.waitForTimeout(500);
-  ok(!(await card(n)), 'открыл меню — плашка уступила место');
+  t.ok(!(await card(n)), 'открыл меню — плашка уступила место');
   await n.click('#closeBtn');
   await n.waitForSelector('.inst.show', { timeout: WAIT });
-  ok(true, 'закрыл меню — вернулась');
+  t.ok(true, 'закрыл меню — вернулась');
   await n.click('.inst [data-inst="x"]'); await n.waitForTimeout(400);
   const s2 = await store(n);
-  ok(!(await card(n)) && s2.n === 1 && s2.until > Date.now() + 2.5 * DAY, '× «Не сейчас» — скрыта на 3 дня');
+  t.ok(!(await card(n)) && s2.n === 1 && s2.until > Date.now() + 2.5 * DAY, '× «Не сейчас» — скрыта на 3 дня');
   await n.evaluate(() => { const v = JSON.parse(localStorage.getItem('TestTrainer.install')); v.until = Date.now() - 1; localStorage.setItem('TestTrainer.install', JSON.stringify(v)); });
   await n.reload(); await n.waitForSelector('.inst.show', { timeout: WAIT + 3000 });
   await n.click('.inst [data-inst="x"]'); await n.waitForTimeout(300);
   const s3 = await store(n);
-  ok(s3.n === 2 && s3.until > Date.now() + 6.5 * DAY, 'через 3 дня снова; закрыл второй раз — на неделю');
-  await n.ctx.close();
+  t.ok(s3.n === 2 && s3.until > Date.now() + 6.5 * DAY, 'через 3 дня снова; закрыл второй раз — на неделю');
+});
 
-  console.log('\n3. iPhone: уже установлено, из Telegram, Chrome');
-  const inst = await visit(PHONE, UA.iphone, OLD, { standalone: true });
-  await inst.waitForTimeout(WAIT);
-  ok(!(await card(inst)), 'в установленном приложении плашки нет');
-  await inst.click('#menuBtn'); await inst.waitForTimeout(400); await inst.click('[data-act="m-settings"]'); await inst.waitForTimeout(300);
-  ok(!(await inst.$('[data-act="m-install"]')), 'и в настройках нет «Установить приложение»');
-  await inst.ctx.close();
-  const tg = await visit(PHONE, UA.iphone, OLD, { telegram: true });
-  await tg.waitForSelector('.inst.show', { timeout: WAIT });
-  await tg.click('.inst [data-inst="go"]'); await tg.waitForSelector('.sheet .inst-steps');
-  const tgs = await tg.$$eval('.sheet .inst-steps li', ls => ls.map(l => l.textContent.trim()));
-  ok(tgs.length === 4 && /откройте сайт в Safari/.test(tgs[0]), 'из Telegram: сначала «Открыть в Safari», потом те же три шага');
-  await tg.ctx.close();
-  const cr = await visit(PHONE, UA.iphoneChrome, OLD);
-  await cr.waitForSelector('.inst.show', { timeout: WAIT });
-  await cr.click('.inst [data-inst="go"]'); await cr.waitForSelector('.sheet .inst-steps');
-  ok(/в адресной строке/.test(await cr.$eval('.sheet .inst-steps li', l => l.textContent)), 'Chrome на iPhone: «Поделиться» в адресной строке');
-  await cr.ctx.close();
+scenario('Уже установлено', async t => {
+  const p = await visit(t, PHONE, UA.iphone, OLD, { standalone: true });
+  await p.waitForTimeout(WAIT);
+  t.ok(!(await card(p)), 'в установленном приложении плашки нет');
+  await settings(p);
+  t.ok(!(await p.$('[data-act="m-install"]')), 'и в настройках нет «Установить приложение»');
+});
 
-  console.log('\n4. Новичок: пока идут подсказки — плашки нет');
-  const nw = await visit(PHONE, UA.iphone, null);
+scenario('iPhone: Telegram', async t => {
+  const p = await visit(t, PHONE, UA.telegram, OLD, { telegram: true });
+  await p.waitForSelector('.inst.show', { timeout: WAIT });
+  await p.click('.inst [data-inst="go"]'); await p.waitForSelector('.sheet.how .inst-steps');
+  const s = await steps(p);
+  t.ok(/Откройте сайт в Safari/.test(s[0].t) && /Открыть в Safari/.test(s[0].t) && !s[0].did && s[0].n === '1', 'сначала «Открыть в Safari» — с номером, без галочки');
+  t.ok(s.length === 6 && (await tab(p)).on.join() === '27', 'потом те же шаги; версии в строке нет — показана новая, вкладку можно сменить');
+});
+
+scenario('iPhone: Chrome', async t => {
+  const p = await visit(t, PHONE, UA.iphoneChrome, OLD);
+  await openHow(p);
+  const s = await steps(p), tb = await tab(p);
+  t.ok(/в браузере/.test(s[0].t) && /в адресной строке/.test(s[1].t) && s[1].icon, '«Поделиться» — в адресной строке');
+  t.ok(tb.all.join('|') === 'iOS 18 и ниже|iOS 26 и новее' && tb.on.join() === '18', 'две вкладки, выбрана по системе');
+  await p.click('.how-tab[data-v="26"]');
+  const g = await still(p, 2, '.t-menu');
+  t.ok((await steps(p)).length === 5 && g.in && g.y < .4 && g.x > .6 && !(await p.$('.ip-menu')), 'iOS 26: 5 шагов, адресная строка на картинке вверху, лишнего меню нет');
+  await p.click('.how-step[data-i="1"]'); await record(p);
+  await loop(p);
+  const f = await film(p);
+  checkFilm(t, f, NO_MENU, '1 1 2 3 4 5 5 5 1', ['ip-saf', 't-menu', 't-more', 't-add', 't-ok', 'ip-our']);
+});
+
+scenario('iPad', async t => {
+  const p = await visit(t, TABLET, UA.mac, OLD, { ipad: true });
+  await openHow(p);
+  const s = await steps(p);
+  t.ok(/в Safari/.test(s[0].t) && /вверху справа/.test(s[1].t) && s[1].icon && (await tab(p)).on.join() === '26', 'представляется компьютером, но шаги — iPad: «Поделиться» вверху справа');
+  const g = await still(p, 2, '.t-menu');
+  t.ok(g.in && g.y < .4 && g.x > .6, 'и на картинке — вверху справа');
+  await checkFit(t, p, '820×1180');
+  await shot(p, 'install-5-ipad');
+});
+
+scenario('Новичок: пока идут подсказки — плашки нет', async t => {
+  const nw = await visit(t, PHONE, UA.iphone, null);
   await nw.locator('.sheet .fac-list > *').first().click();
   await nw.locator('.sheet .fac-list > *').first().click();
   await nw.locator('.sheet .yr-opt[data-c="1"]').click();
   await nw.waitForSelector('#menuBtn.coach', { timeout: 6000 });
   await nw.waitForTimeout(WAIT);
-  ok(!(await card(nw)), 'мигает кнопка меню — плашка не мешает');
-  await nw.ctx.close();
+  t.ok(!(await card(nw)), 'мигает кнопка меню — плашка не мешает');
+});
 
-  console.log('\n5. Android, Chrome: окно установки самого браузера');
-  const a = await visit(PHONE, UA.android, OLD, { android: true });
+scenario('Android, Chrome: окно установки самого браузера', async t => {
+  const a = await visit(t, PHONE, UA.android, OLD, { android: true });
   await offer(a, 'accepted');
   await a.waitForSelector('.inst.show', { timeout: WAIT });
-  ok(/На весь экран/.test(await a.$eval('.inst', e => e.textContent)), 'плашка появилась');
-  await a.waitForTimeout(400); await shot(a, 'install-3-android');
+  t.ok(/На весь экран/.test(await a.$eval('.inst', e => e.textContent)), 'плашка появилась');
+  await a.waitForTimeout(400); await shot(a, 'install-6-android-card');
   await a.click('.inst [data-inst="go"]'); await a.waitForTimeout(500);
-  ok(await a.evaluate(() => window.__prompted) === 1 && !(await a.$('.sheet')), '«Установить» — сразу окно Chrome, без инструкций');
-  ok((await store(a)).done === true && !(await card(a)), 'установил — плашка больше не нужна');
+  t.ok(await a.evaluate(() => window.__prompted) === 1 && !(await a.$('.sheet')), '«Установить» — сразу окно Chrome, без инструкций');
+  t.ok((await store(a)).done === true && !(await card(a)), 'установил — плашка больше не нужна');
   await a.reload(); await a.waitForSelector('#content .q'); await offer(a); await a.waitForTimeout(WAIT);
-  ok(!(await card(a)), 'после перезагрузки её нет');
-  await a.ctx.close();
-  const a2 = await visit(PHONE, UA.android, OLD, { android: true });
+  t.ok(!(await card(a)), 'после перезагрузки её нет');
+});
+scenario('Android: отказ в окне Chrome', async t => {
+  const a2 = await visit(t, PHONE, UA.android, OLD, { android: true });
   await offer(a2, 'dismissed');
   await a2.waitForSelector('.inst.show', { timeout: WAIT });
   await a2.click('.inst [data-inst="go"]'); await a2.waitForTimeout(500);
   const s4 = await store(a2);
-  ok(!s4.done && s4.n === 1, 'отказался в окне Chrome — как «Не сейчас»');
-  await a2.ctx.close();
+  t.ok(!s4.done && s4.n === 1, 'как «Не сейчас»');
+});
 
-  console.log('\n6. Компьютер');
-  const d = await visit(DESK, UA.macChrome, OLD);
+// Браузер без своего окна установки: та же анимация, своя картинка
+for (const [title, name, opt, ua, pre] of [['Android без окна установки: анимация', 'android', LOW, UA.android, { android: true }], ['Mac, Safari: анимация', 'mac', DESK, UA.mac, {}]]) scenario(title, async t => {
+  const p = await visit(t, opt, ua, OLD, pre);
+  await openHow(p);
+  const s = await steps(p);
+  t.log(say(s));
+  t.ok(s.length === 4 && !(await p.$('.how-tab')), '4 шага, без вкладок iOS');
+  await checkFit(t, p, opt.viewport.width + '×' + opt.viewport.height);
+  await loop(p, 'dn');
+  const f = await film(p), k = f.scenes.map(x => x.k), end = k.findIndex(x => / ?dn/.test(x));
+  t.ok(end > 1 && k[0] === '', 'доходит до значка (класс dn) и начинается сначала: ' + k.slice(0, k.indexOf('', 1) + 1).map(x => x || '·').join(' → '));
+  t.ok(f.scenes.every(x => typeof x.step === 'number') && [1, 2, 3, 4].every(i => f.scenes.some(x => x.step === i)), 'подсвечивается по одному шагу, все 4 по очереди');
+  checkHits(t, f, []);
+  t.ok(f.hits.length >= 3, 'нажатий: ' + f.hits.length);
+  await shot(p, 'install-7-' + name);
+});
+
+scenario('Компьютер, Chrome', async t => {
+  const d = await visit(t, DESK, UA.macChrome, OLD);
   await d.waitForTimeout(WAIT);
-  ok(!(await card(d)), 'Chrome ещё не предложил установку — плашки нет');
+  t.ok(!(await card(d)), 'Chrome ещё не предложил установку — плашки нет');
   await offer(d);
   await d.waitForSelector('.inst.show', { timeout: WAIT });
-  ok(/Своё окно/.test(await d.$eval('.inst', e => e.textContent)), 'предложил — плашка «Своё окно, работает без интернета»');
-  await d.waitForTimeout(400); await shot(d, 'install-4-desktop');
-  await d.ctx.close();
+  t.ok(/Своё окно/.test(await d.$eval('.inst', e => e.textContent)), 'предложил — плашка «Своё окно, работает без интернета»');
+  await d.waitForTimeout(400); await shot(d, 'install-8-desktop');
+});
 
-  console.log('\n7. По-арабски');
-  const ar = await visit(PHONE, UA.iphone, { ...OLD, lang: 'ar' });
-  await ar.waitForSelector('.inst.show', { timeout: WAIT });
-  await ar.click('.inst [data-inst="go"]'); await ar.waitForSelector('.sheet .inst-steps');
-  ok(!(await ar.evaluate(() => [...window.__trMiss].length)), 'все строки переведены' + (await ar.evaluate(() => [...window.__trMiss].join(' | '))));
-  await ar.waitForTimeout(300); await shot(ar, 'install-5-ar');
-  await ar.ctx.close();
-  ok(!errors.length, 'ошибок JavaScript нет' + (errors.length ? ': ' + JSON.stringify(errors) : ''));
-} catch (e) {
-  failed++;
-  console.log('  ✗ ' + (e && e.stack || e));
-} finally {
-  await browser.close();
-  await srv.close();
-}
-console.log(`\n${passed} прошло, ${failed} не прошло`);
+scenario('По-арабски', async t => {
+  const AR = { ...OLD, lang: 'ar' };
+  const miss = p => p.evaluate(() => [...window.__trMiss].join(' | '));
+  const kinds = { iPhone: [PHONE, UA.iphone], Telegram: [PHONE, UA.telegram, { telegram: true }], Chrome: [PHONE, UA.iphoneChrome], iPad: [TABLET, UA.mac, { ipad: true }], Android: [PHONE, UA.android, { android: true }], Mac: [DESK, UA.mac] };
+  await Promise.all(Object.entries(kinds).map(async ([name, [opt, ua, pre]]) => {
+    const p = await visit(t, opt, ua, AR, pre);
+    await openHow(p);
+    const tabs = await p.$$eval('.how-tab', x => x.map(b => b.dataset.v)), cyr = [];
+    for (const v of tabs.length ? tabs : ['']) {
+      if (v) await p.click(`.how-tab[data-v="${v}"]`);
+      cyr.push(...await p.$eval('.sheet.how', e => e.textContent.match(/[А-Яа-яЁё]+/g) || []));
+      if (name === 'iPhone') await checkFit(t, p, 'справа налево, вкладка ' + v);
+    }
+    const m = await miss(p);
+    t.ok(!m && !cyr.length, name + ': всё переведено' + (tabs.length ? ', вкладки ' + tabs.join(', ') : '') + (m || cyr.length ? ' — нет: ' + m + ' ' + cyr.join(' ') : ''));
+    if (name === 'iPhone') {
+      await p.click('.how-tab[data-v="26"]');
+      const x = (await still(p, 2, '.t-menu')).x;
+      t.ok(x < .35, 'картинка зеркальная: «…» слева, как на арабском iPhone');
+      await shot(p, 'install-9-ar');
+    }
+  }));
+});
+
+/* ---------- прогон: до 7 страниц сразу, отчёт по порядку ---------- */
+let passed = 0, failed = 0;
+const t0 = Date.now(), queue = [...list];
+await Promise.all(Array.from({ length: 7 }, async () => {
+  for (let s; (s = queue.shift());) {
+    const lines = [];
+    const t = { ctxs: [], errors: [], log: m => lines.push(m), ok: (c, m) => { if (c) passed++; else failed++; lines.push((c ? '  ✓ ' : '  ✗ ') + m); return c; } };
+    try { await s.run(t); t.ok(!t.errors.length, 'ошибок JavaScript нет' + (t.errors.length ? ': ' + JSON.stringify(t.errors) : '')); } catch (e) { t.ok(false, (e && e.stack || String(e)).split('\n').slice(0, 9).join('\n    ')); if (t.errors.length) t.log('    ошибки страницы: ' + JSON.stringify(t.errors)); }
+    await Promise.all(t.ctxs.map(c => c.close().catch(() => {})));
+    s.lines = lines;
+  }
+}));
+list.forEach((s, i) => console.log(`${i ? '\n' : ''}${i + 1}. ${s.title}\n${s.lines.join('\n')}`));
+await browser.close();
+await srv.close();
+console.log(`\n${passed} прошло, ${failed} не прошло (${Math.round((Date.now() - t0) / 1000)} с)`);
 process.exit(failed ? 1 : 0);

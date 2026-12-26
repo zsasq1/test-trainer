@@ -603,11 +603,233 @@ textarea.f-in{resize:vertical;min-height:84px}
 .inst-x:active{background:var(--ink-soft)}
 @media (hover:hover) and (pointer:fine){ .inst-go:hover{background:var(--go-h)} .inst-x:hover{background:var(--ink-soft)} }
 @media (prefers-reduced-motion:reduce){ .inst,.inst.show{transform:translate(-50%,0);transition:opacity .2s ease-out} }
-/* how to install by hand: numbered steps with the browser's own icons */
-.inst-steps{list-style:none;margin:0;padding:0 2px;display:flex;flex-direction:column;gap:12px}
-.inst-steps li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5}
-.inst-n{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--soft-accent);color:var(--accent);font-size:13px;font-weight:700}
-.inst-k{display:inline-flex;align-items:center;justify-content:center;vertical-align:-6px;width:26px;height:26px;margin:0 2px;border-radius:5px;background:var(--soft-accent);border:1px solid var(--accent-line);color:var(--accent);font-size:16px}
+/* «Как установить»: a phone that taps through the install by itself, the steps light up along with it */
+.sheet.how{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.how-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:12px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.how-tabs{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:3px;border-radius:6px;background:var(--quiet);border:1px solid var(--quiet-line)}
+.how-tab{height:32px;border-radius:4px;font-size:12.5px;font-weight:700;color:var(--quiet-fg);white-space:nowrap}
+.how-tab.on{background:var(--surface);color:var(--accent);box-shadow:var(--btn-shadow)}
+.how-main{display:flex;flex-direction:column;gap:10px}
+.how-stage{position:relative;flex:none;height:clamp(272px,41dvh,384px);border-radius:6px;overflow:hidden;background:radial-gradient(130% 90% at 50% 112%,#7FC4EC,transparent 72%),linear-gradient(180deg,#24384D,#3F7FA9)}
+.how-pp{position:absolute;inset:0;z-index:6;width:100%;display:flex;align-items:center;justify-content:center;color:#fff}
+.how-pp .i{width:56px;height:56px;padding:15px 13px 15px 17px;border-radius:50%;background:rgba(20,28,38,.62);opacity:0;transform:scale(.9);transition:opacity .18s ease-out,transform .18s var(--ease-out)}
+.how-stage.off .how-pp .i{opacity:1;transform:none}
+.how-pp:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+.inst-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.how-step{width:100%;display:flex;gap:10px;align-items:center;padding:4px 8px;min-height:36px;border-radius:5px;text-align:start;font-size:14px;line-height:1.4;color:var(--text);transition:background-color .2s ease-out}
+.how-step.on{background:var(--soft-accent)}
+.how-step .inst-n{transition:background-color .2s ease-out,color .2s ease-out}
+.how-step.on .inst-n{background:var(--accent);color:var(--surface)}
+.how-step.did .inst-n{background:var(--soft-green);color:var(--green);font-size:15px}
+.how-step.did.on .inst-n{background:var(--green);color:var(--surface)}
+.inst-n{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--soft-accent);color:var(--accent);font-size:13px;font-weight:700}
+.inst-k{display:inline-flex;align-items:center;justify-content:center;vertical-align:-6px;width:24px;height:24px;margin:0 1px;border-radius:5px;background:var(--surface);border:1px solid var(--accent-line);color:var(--accent);font-size:15px}
+@media (hover:hover) and (pointer:fine){ .how-step:not(.on):hover{background:var(--ink-soft)} }
+@media (min-width:720px),(min-width:560px) and (max-height:480px){ .sheet.how{max-width:760px} .how-body{display:grid;grid-template-columns:minmax(0,1fr) min(340px,46%);grid-template-rows:auto 1fr;gap:10px 14px} .how-main{display:contents} .how-tabs,.inst-steps{grid-column:1} .how-stage{grid-column:2;grid-row:1/3;height:min(420px,calc(100dvh - 134px))} .how-step{min-height:44px} }
+/* a short screen: the phone stays in sight, the lit step scrolls under it (see show) */
+@media (max-width:719px) and (min-height:481px) and (max-height:640px){ .how-stage{position:sticky;top:0;z-index:2} .how-tab{height:28px} .how .sheet-head{padding-block:4px} }
+@media (max-height:480px){ .how-step{min-height:32px;padding-block:2px} .how .sheet-head{padding-block:4px} }
+@media (max-width:359px){ .how-tabs{grid-auto-columns:auto} .how-tab{padding:0 6px;font-size:12px} }
+/* the phone: a scene is a set of classes on .ip — win: the browser is open, pg: the page, mn: the menu, sh: the Share sheet,
+   fl: its full list, fm: «Добавить», dn: back on the home screen, ap: the installed app. The sizes that depend on
+   the screen come from measure(): --pd — how far the address flies to its bar, --sh — the height of the Share card, --up — how far its list scrolls. */
+.ip{--d:1;position:absolute;left:50%;top:18px;bottom:0;width:250px;margin-left:-125px;border:5px solid #15171B;border-bottom:0;border-radius:42px 42px 0 0;background:#000;box-shadow:0 0 0 1.5px #59616C,0 16px 40px rgba(0,0,0,.4);font:11px/1.25 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;color:#1C1C1E;text-align:start;-webkit-user-select:none;user-select:none}
+[dir="rtl"] .ip{--d:-1}
+.ip span,.ip b,.ip i,.ip em{display:block;font-style:normal;font-weight:400}
+.ip .i{display:block;width:1em;height:1em;stroke-width:1.8}
+.ip-scr{position:absolute;inset:0;border-radius:37px 37px 0 0;overflow:hidden;isolation:isolate;background:linear-gradient(160deg,#081A42,#0F3474 55%,#0A5C9E)}
+.ip-scr::before,.ip-scr::after{content:'';position:absolute;border-radius:50%}
+.ip-scr::before{width:250px;height:250px;right:-150px;top:-34px;background:radial-gradient(circle at 18% 62%,#8DB8F6,#3E74D6 34%,#1B3F96 74%);box-shadow:0 0 0 1px rgba(170,205,255,.35),-14px 10px 40px rgba(4,14,44,.5)}
+.ip-scr::after{width:270px;height:270px;left:-160px;bottom:-96px;background:radial-gradient(circle at 78% 22%,#7FE3CD,#2AA79E 36%,#0E5F74 78%);box-shadow:0 0 0 1px rgba(180,255,236,.35),12px -8px 40px rgba(4,14,44,.45)}
+.ip-scr>*{z-index:1}
+.ip .ip-isl{position:absolute;left:50%;top:9px;width:68px;height:19px;margin-left:-34px;border-radius:10px;background:#000;z-index:9}
+.ip-app{position:absolute;left:50%;top:50%;width:80px;margin:-44px 0 0 -40px;text-align:center;color:#fff;font-size:11.5px;transition:transform .5s var(--ease-ios),opacity .25s ease-out}
+.ip-app>i{width:60px;height:60px;margin:0 auto 5px;border-radius:14px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.28);transition:transform .16s var(--ease-out)}
+.ip-app svg,.ip-app img{display:block;width:100%;height:100%}
+.ip-our{opacity:0;transform:translateX(calc(var(--d)*44px)) scale(.6)}
+.ip.dn .ip-saf{transform:translateX(calc(var(--d)*-44px))}
+.ip.dn .ip-our{opacity:1;transform:translateX(calc(var(--d)*44px));transition:none}
+.ip.dn .ip-our>i{animation:ipBorn .6s .26s backwards}
+.ip.dn .ip-our>b{animation:ipFade .25s ease-out .55s backwards}
+@keyframes ipBorn{0%{opacity:0;transform:scale(.5);animation-timing-function:var(--ease-out)}42%{opacity:1;transform:scale(1.13);animation-timing-function:ease-in-out}70%{transform:scale(.97);animation-timing-function:ease-in-out}100%{transform:none}}
+@keyframes ipFade{from{opacity:0}}
+.ip-win,.ip-own{position:absolute;inset:0;border-radius:54px;overflow:hidden;background:var(--bg);opacity:0;transform:scale(.26);transition:transform .46s var(--ease-ios),border-radius .46s var(--ease-ios),opacity .09s ease-out}
+.ip.win .ip-win,.ip.ap .ip-own{opacity:1;transform:none;border-radius:37px 37px 0 0}
+.ip.dn .ip-win,.ip.dn:not(.ap) .ip-own,.ip:not(.dn):not(.win) .ip-own{transition:transform .4s var(--ease-ios),border-radius .4s var(--ease-ios),opacity .14s ease-out .2s}
+.ip.dn .ip-win,.ip-own{transform:translateX(calc(var(--d)*44px)) scale(.26)}
+.ip-pill{position:absolute;left:16px;right:16px;top:50%;height:36px;margin-top:-18px;padding:0 12px;border-radius:18px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.18);font-size:14px;line-height:36px;text-align:center;overflow:hidden;white-space:nowrap;direction:ltr;transform:scale(.9);opacity:0;transition:transform .46s var(--ease-ios),opacity .25s ease-out}
+.ip-pill b{overflow:hidden;text-overflow:ellipsis;clip-path:inset(0 100% 0 0)}
+.ip.win .ip-pill{opacity:1;transform:none}
+.ip.win .ip-pill b{clip-path:inset(0 0 0 0);transition:clip-path .42s steps(12,end) .16s}
+.ip.pg .ip-pill{opacity:0;transform:translateY(var(--pd,96px)) scale(.7);transition:transform .38s var(--ease-ios),opacity .07s linear .33s}
+/* the trainer itself in miniature: a question with its answers */
+.ip-page{position:absolute;inset:0;padding:36px 12px 0;background:var(--bg);color:var(--text)}
+.ip-win .ip-page{opacity:0;transition:opacity .28s ease-out .3s}
+.ip.pg .ip-win .ip-page{opacity:1}
+.ip.top .ip-win .ip-page{padding-top:74px}
+.ip-ph{display:flex!important;align-items:center;gap:7px;margin:0 -12px 11px;padding:7px 12px;background:var(--head);border-bottom:1px solid var(--line);font-size:12px;font-weight:700!important;color:var(--ink)}
+.ip-ph .i{font-size:14px;color:var(--accent)}
+.ip-l{height:7px;margin-bottom:6px;border-radius:4px;background:var(--dim);opacity:.55}
+.ip-o{display:flex!important;align-items:center;gap:8px;height:28px;margin-top:7px;padding:0 9px;border-radius:5px;background:var(--surface);border:1px solid var(--line);transition:background-color .25s ease-out .5s,border-color .25s ease-out .5s}
+.ip-o::before{content:'';flex:none;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--radio-off)}
+.ip-o::after{content:'';height:6px;width:var(--w);border-radius:3px;background:var(--dim);opacity:.5}
+.ip.ap .ip-own .ip-o.r{background:var(--soft-green);border-color:var(--green-line)}
+/* the browser's bar: iOS 26–27 — one floating row, iOS 18 — the address and a row of buttons, .top — Chrome and iPad */
+.ip-bar{position:absolute;left:9px;right:9px;bottom:11px;display:flex!important;align-items:center;gap:6px;opacity:0;transition:opacity .1s linear .32s}
+.ip.pg .ip-bar{opacity:1}
+.ip.top .ip-bar{top:36px;bottom:auto}
+.ip-b,.ip-url{height:32px;border-radius:16px;background:rgba(250,250,252,.97);box-shadow:0 1px 8px rgba(0,0,0,.22);color:#1C1C1E}
+.ip-b{flex:none;width:32px;display:flex!important;align-items:center;justify-content:center;font-size:15px;transform:scale(.2);transition:transform .34s var(--ease-out) .32s}
+.ip.pg .ip-b{transform:none}
+[dir="rtl"] .ip-b:first-child .i,[dir="rtl"] .ip-row5 i:nth-child(-n+2) .i{transform:scaleX(-1)}
+.ip-url{flex:1;min-width:0;display:flex!important;align-items:center;gap:5px;padding:0 9px}
+.ip-url .i{font-size:14px;flex:none}
+.ip-url b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;direction:ltr;font-size:11.5px}
+.ip-url i{display:flex!important;align-items:center;justify-content:center;width:24px;height:24px;margin:0 -5px;border-radius:50%}
+.ip.v18:not(.top) .ip-bar{left:0;right:0;bottom:0;flex-wrap:wrap;gap:0;padding:7px 12px 12px;background:rgba(247,247,250,.98);border-top:1px solid rgba(0,0,0,.12)}
+.ip.v18:not(.top) .ip-url{flex:0 0 100%;height:28px;border-radius:8px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 4px rgba(0,0,0,.08)}
+.ip-row5{flex:0 0 100%;display:flex!important;justify-content:space-between;padding-top:8px;color:#0A7AFF;font-size:18px}
+.ip-row5 i{width:30px;height:26px;display:flex!important;align-items:center;justify-content:center;border-radius:6px}
+.ip-row5 .dim{opacity:.35}
+/* the menu grows out of its button */
+.ip-menu{position:absolute;bottom:9px;width:176px;padding:7px 0;border-radius:20px;background:rgba(236,237,241,.97);box-shadow:0 8px 30px rgba(0,0,0,.34);opacity:0;transform:scale(.24);transition:transform .42s var(--ease-ios),opacity .18s ease-out}
+.ip.v27 .ip-menu{inset-inline-start:36px;transform-origin:calc(50% - var(--d)*66px) calc(100% - 18px)}
+.ip.v26 .ip-menu{inset-inline-end:9px;transform-origin:calc(50% + var(--d)*72px) calc(100% - 18px)}
+.ip.mn .ip-menu{opacity:1;transform:none}
+.ip.sh .ip-menu{transform:translateY(26%) scale(.8);transition:transform .2s ease-out,opacity .1s ease-out}
+.ip-r{display:flex!important;align-items:center;gap:9px;min-height:27px;padding:3px 13px;font-size:12px;transition:background-color .12s ease-out}
+.ip-r .i{font-size:15px;flex:none}
+.ip-sep{height:1px;margin:5px 13px;background:rgba(0,0,0,.12)}
+/* the Share sheet: first a card, then the whole list */
+.ip-sh{position:absolute;left:8px;right:8px;bottom:8px;padding:12px 0 10px;border-radius:26px;background:#EDEEF2;box-shadow:0 8px 30px rgba(0,0,0,.34);opacity:0;transform:translateY(34%) scale(.84);transform-origin:50% 100%;transition:transform .46s var(--ease-ios) .05s,opacity .16s ease-out .08s}
+.ip.sh .ip-sh{opacity:1;transform:none}
+.ip.fl .ip-sh{opacity:0;transform:none;transition:opacity 0s .5s}
+.ip-shh{display:flex!important;align-items:center;gap:9px;margin:0 14px 9px;padding-bottom:9px;border-bottom:1px solid rgba(0,0,0,.1)}
+.ip-shh img,.ip-fr img{width:32px;height:32px;border-radius:8px;flex:none}
+.ip-shh b{font-size:12px;font-weight:600}
+.ip-shh em,.ip-fr em{font-size:10.5px;color:#7C7C82;direction:ltr;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[dir="rtl"] .ip-shh em,[dir="rtl"] .ip-fr em{text-align:right}
+.ip-g{display:grid!important;grid-template-columns:repeat(4,1fr);gap:2px;padding:0 6px;text-align:center;font-size:8px;line-height:1.2}
+.ip-g>span{min-width:0}
+.ip-g i{width:36px;height:36px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:19px;color:#fff}
+.ip-g.rnd{margin-top:9px}
+.ip-g.rnd i{border-radius:50%;background:#fff;color:#1C1C1E;font-size:17px}
+.ip .ip-g i{display:flex}
+/* the list holds the same card on top and opens from its frame, so the two read as one sheet */
+.ip-full{position:absolute;inset:0;background:#EDEEF2;opacity:0;clip-path:inset(calc(100% - var(--sh,213px) - 8px) 8px 8px round 26px);transition:clip-path .5s var(--ease-ios),opacity 0s}
+.ip.fl .ip-full{opacity:1;clip-path:inset(0 0 0 round 0px)}
+.ip-full::before{content:'';position:absolute;inset:0 0 auto;height:42px;z-index:1;background:linear-gradient(#EDEEF2 82%,rgba(237,238,242,0));opacity:0;transition:opacity .25s ease-out .1s}
+.ip.fl .ip-full::before{opacity:1}
+.ip-full::after{content:'';position:absolute;inset:0;z-index:2;background:#000;opacity:0;transition:opacity .4s ease-out}
+.ip.fm .ip-full::after{opacity:.28}
+.ip-fin{position:absolute;left:8px;right:8px;top:calc(100% - var(--sh,213px) - 8px);padding-top:12px;transition:transform .62s var(--ease-ios)}
+.ip.fl .ip-fin{transform:translateY(calc(-1*var(--up,120px)))}
+.ip-sh .ip-c,.ip-fin .ip-c{margin:10px 5px 0}
+.ip-c{margin-bottom:9px;border-radius:14px;background:#fff;overflow:hidden}
+.ip-c .ip-r{min-height:30px;padding:4px 12px;white-space:nowrap;letter-spacing:-.1px}
+.ip-c .ip-r+.ip-r{border-top:1px solid rgba(0,0,0,.07)}
+.ip-form{position:absolute;left:0;right:0;top:36px;bottom:0;padding:12px;border-radius:22px 22px 0 0;background:#F2F2F7;transform:translateY(104%);transition:transform .5s var(--ease-ios)}
+.ip.fm .ip-form{transform:none}
+.ip-fh{display:flex!important;align-items:center;justify-content:space-between;gap:4px;margin-bottom:12px}
+.ip-fh>i{flex:none;width:28px;height:28px;display:flex!important;align-items:center;justify-content:center;border-radius:50%;background:#fff;font-size:14px;box-shadow:0 1px 5px rgba(0,0,0,.1)}
+.ip-fh>b{min-width:0;font-size:10.5px;font-weight:600;letter-spacing:-.1px;text-align:center;white-space:nowrap}
+.ip-fh>span{flex:none;height:28px;padding:0 10px;border-radius:14px;background:#0A7AFF;color:#fff;font-size:12px;font-weight:600;line-height:28px}
+.ip.v18 .ip-fh>span{padding:0;background:none;color:#0A7AFF;font-size:10.5px}
+.ip.v18 .ip-fh>b{font-size:10px;letter-spacing:-.2px}
+.ip.v18 .ip-fh>span:first-child{font-weight:400}
+.ip-fr{display:flex!important;align-items:center;gap:8px;padding:9px 12px;font-size:13px;white-space:nowrap}
+.ip-wa{font-size:10.5px;letter-spacing:-.15px}
+.ip-fr em{margin-top:2px}
+.ip-sw{margin-inline-start:auto;flex:none;width:36px;height:21px;border-radius:11px;background:#34C759}
+.ip-sw::after{content:'';display:block;width:17px;height:17px;border-radius:50%;background:#fff;transform:translate(calc(9.5px + var(--d)*7.5px),2px)}
+[dir="rtl"] .ip-sw::after{transform:translate(-2px,2px)}
+[dir="ltr"] .ip-sw::after{transform:translate(17px,2px)}
+/* Android: the same phone with a camera hole; a menu from ⋮ and a small window in the middle (shared with the Mac) */
+.ip.and .ip-isl{top:11px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.ip.and .ip-menu{top:40px;bottom:auto;inset-inline-end:9px;width:200px;border-radius:14px;transform-origin:calc(50% + var(--d)*84px) 12px}
+.ip.and .ip-app>i{border-radius:50%}
+.ip.and .ip-our>i{padding:11px;background:#fff}
+.ip.and .ip-our img{border-radius:8px}
+.ip-dim{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .3s ease-out}
+.ip.fm .ip-dim{opacity:.38}
+.ip-ask{position:absolute;left:18px;right:18px;top:50%;height:124px;margin-top:-50px;padding:14px;border-radius:20px;background:#F7F8FC;box-shadow:0 10px 34px rgba(0,0,0,.34);opacity:0;transform:scale(.92);transition:transform .32s var(--ease-out),opacity .2s ease-out}
+.ip.fm .ip-ask{opacity:1;transform:none}
+.ip-ask>b{font-size:13px;font-weight:600}
+.ip-ask .ip-fr{padding:10px 0;gap:9px;font-size:12.5px}
+.ip-ask .ip-fr>span{min-width:0}
+.ip-btns{display:flex!important;justify-content:flex-end;gap:6px}
+.ip-btns span{height:27px;padding:0 13px;border-radius:14px;color:#0A66D6;font-size:12px;font-weight:600;line-height:27px;white-space:nowrap}
+.ip-btns .t-ok{background:#0A7AFF;color:#fff}
+/* Mac: a laptop — the menu bar, Safari's window and the Dock, where the icon lands */
+.ip.mac{left:20px;right:20px;top:50%;bottom:auto;width:auto;height:min(256px,100% - 44px);margin:0;transform:translateY(-53%);border:6px solid #15171B;border-bottom-width:9px;border-radius:13px 13px 5px 5px;font-size:10px}
+.how-stage:has(.ip.mac){height:320px}
+.ip.mac~.ip-tap{width:80px;height:80px;margin:-40px 0 0 -40px}
+.ip.mac::after{content:'';position:absolute;left:-20px;right:-20px;bottom:-19px;height:10px;border-radius:2px 2px 10px 10px;background:linear-gradient(180deg,#D5DAE1,#8D96A3)}
+.ip.mac .ip-scr{border-radius:6px 6px 0 0}
+.ip.mac .ip-isl{top:0;width:44px;height:9px;margin-left:-22px;border-radius:0 0 5px 5px}
+.mc-bar{position:absolute;left:0;right:0;top:0;height:18px;display:flex!important;align-items:center;gap:1px;padding:0 6px;background:rgba(240,242,248,.94);font-size:9.5px}
+.mc-bar b{padding:0 5px;border-radius:4px;line-height:15px;white-space:nowrap}
+.mc-bar .mc-a{font-weight:700}
+.mc-file{position:relative}
+.ip.mn .mc-file>b,.mc-file>b.hit{background:#0A7AFF;color:#fff;transform:none}
+.ip.mac .ip-menu{top:17px;bottom:auto;inset-inline-start:0;width:148px;padding:5px 0;border-radius:9px;transform-origin:calc(50% - var(--d)*58px) 0}
+.ip.mac .ip-r{gap:6px;min-height:20px;padding:2px 9px;font-size:10px;line-height:1.2}
+.ip.mac .ip-r .i{font-size:12px}
+.ip.mac .ip-sep{margin:3px 9px}
+.mc-dock{position:absolute;left:50%;bottom:6px;width:176px;height:38px;margin-left:-88px}
+.mc-dock::before{content:'';position:absolute;inset:0;border-radius:11px;background:rgba(238,242,250,.42);box-shadow:0 0 0 1px rgba(255,255,255,.28);transform:scaleX(.81);transition:transform .45s var(--ease-ios)}
+.ip.dn .mc-dock::before{transform:none}
+.mc-i{position:absolute;top:5px;inset-inline-start:calc(9px + var(--n)*33px);width:28px;height:28px;transform:translateX(calc(var(--d)*16.5px));transition:transform .45s var(--ease-ios),opacity .2s ease-out}
+.ip.dn .mc-i{transform:none}
+.mc-i>i{width:28px;height:28px;border-radius:7px;overflow:hidden;display:flex!important;align-items:center;justify-content:center;color:#fff;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .16s var(--ease-out)}
+.mc-i svg:not(.i),.mc-i img{display:block;width:100%;height:100%}
+.mc-our{opacity:0;transform:translateX(calc(var(--d)*8px)) scale(.6)}
+.ip.dn .mc-our{opacity:1;transition-delay:.1s}
+.ip .mc-i.hit{transform:translateX(calc(var(--d)*16.5px))}
+.ip.dn .mc-i.hit{transform:none}
+.mc-i.hit>i{transform:scale(.88)}
+.ip.mac .ip-win,.ip.mac .ip-own{inset:24px 14px 50px;border-radius:9px;box-shadow:0 8px 26px rgba(0,0,0,.4)}
+.ip.mac .ip-win{transform:translate(calc(var(--d)*-50px),58%) scale(.12)}
+.ip.mac .ip-own{inset-inline:34px;transform:translate(calc(var(--d)*65px),58%) scale(.12)}
+.ip.mac.win .ip-win,.ip.mac.ap .ip-own{transform:none}
+.mc-top{position:absolute;left:0;right:0;top:0;height:24px;z-index:1;display:flex!important;align-items:center;gap:4px;padding:0 8px;background:#ECEDF2;border-bottom:1px solid rgba(0,0,0,.1);font-size:10px}
+.mc-top i{flex:none;width:7px;height:7px;border-radius:50%}
+.mc-top b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;margin-inline-end:29px}
+.mc-top .mc-url{flex:0 1 128px;height:16px;margin:0 auto;padding:0 8px;border-radius:5px;background:#fff;line-height:16px;direction:ltr;opacity:0;transition:opacity .1s linear .32s}
+.ip.pg .mc-url{opacity:1}
+.ip.mac .ip-page{inset:24px 0 0;padding:0 14px}
+.ip.mac .ip-ph{margin:0 -14px 8px;padding:4px 12px;font-size:10.5px}
+.ip.mac .ip-l{height:5px;margin-bottom:4px}
+.ip.mac .ip-o{height:18px;margin-top:5px}
+.ip.mac .ip-o::before{width:7px;height:7px}
+.ip.mac .ip-o::after{height:5px}
+.ip.mac .ip-pill{left:28%;right:28%;height:24px;margin-top:-12px;font-size:11px;line-height:24px}
+.ip.mac .ip-pill{z-index:2}
+.ip.mac.pg .ip-pill{transform:translateY(-71px) scale(.8)}
+.ip.mac .ip-ask{left:50%;right:auto;width:186px;height:106px;margin:-42px 0 0 -93px;padding:11px;border-radius:12px}
+.ip.mac .ip-ask>b{font-size:11px}
+.ip.mac .ip-ask .ip-fr{padding:7px 0;gap:8px;font-size:11px}
+.ip.mac .ip-ask .ip-fr img{width:28px;height:28px}
+.ip.mac .ip-ask .ip-fr em{font-size:9.5px}
+.ip.mac .ip-btns span{height:22px;padding:0 11px;border-radius:6px;font-size:10.5px;line-height:22px;background:#E3E5EB;color:#1C1C1E}
+.ip.mac .ip-btns .t-ok{background:#0A7AFF;color:#fff}
+/* what the finger presses */
+.ip .hit{transform:scale(.93);transition:transform .12s var(--ease-out)}
+.ip .ip-r.hit{transform:none;background:rgba(0,0,0,.13)}
+.ip-app .hit,.ip-g .hit{transform:scale(.88)}
+/* the finger: a glass ring that closes on the target */
+.ip-tap{position:absolute;left:0;top:0;width:118px;height:118px;margin:-59px 0 0 -59px;z-index:5;pointer-events:none}
+.ip-tap i{display:block;width:100%;height:100%;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(255,255,255,.1) 0 58%,rgba(255,255,255,.75) 60%,rgba(118,132,150,.5) 65%,rgba(150,164,182,.42) 86%,rgba(255,255,255,.85) 96%,rgba(255,255,255,0) 100%);filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+.ip-tap.go i{animation:ipTap 1.05s linear both}
+@keyframes ipTap{0%{opacity:0;transform:scale(.74);animation-timing-function:var(--ease-out)}16%{opacity:1;transform:scale(1)}34%{opacity:1;transform:scale(1);animation-timing-function:var(--ease-in-out)}56%{opacity:1;transform:scale(.46)}67%{opacity:1;transform:scale(.46);animation-timing-function:var(--ease-out)}100%{opacity:0;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){
+  /* the site-wide rule stops all motion; here cross-fades and the ring stay: they are the explanation */
+  .ip *,.ip *::before,.ip *::after{transition-property:opacity,background-color!important;transition-duration:.25s!important;transition-delay:0s!important}
+  .ip-tap.go i{animation-name:ipTapRM;animation-duration:1.05s!important}
+  .ip.dn .ip-our>i,.ip.dn .ip-our>b{animation:none!important}
+  .how-pp .i{transform:none}
+  @keyframes ipTapRM{0%,100%{opacity:0;transform:scale(.6)}25%,75%{opacity:1;transform:scale(.6)}}
+}
 .num-in{width:58px;height:36px;text-align:center;border-radius:5px;background:var(--bg);border:1px solid var(--line);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .num-in:focus{outline:none;border-color:var(--ink-line)}
 .num-in:disabled{opacity:.5}
@@ -1933,17 +2155,54 @@ const TR = {
   "Не сейчас": ["Not now", "ليس الآن"],
   "Тренажёр установлен": ["Test Trainer is installed", "تم تثبيت مدرّب الاختبارات"],
   "Как установить": ["How to install", "طريقة التثبيت"],
-  "Сначала откройте сайт в Safari: меню «…» → «Открыть в Safari».": ["First open the site in Safari: the «…» menu → «Open in Safari».", "افتح الموقع أولًا في Safari: القائمة «…» ← «فتح في Safari»."],
-  "Нажмите «Поделиться» {0} в адресной строке.": ["Tap Share {0} in the address bar.", "اضغط «مشاركة» {0} في شريط العنوان."],
-  "Нажмите «Поделиться» {0} внизу экрана. Если кнопки не видно, сначала нажмите «…».": ["Tap Share {0} at the bottom of the screen. If you don't see it, tap «…» first.", "اضغط «مشاركة» {0} أسفل الشاشة. إن لم تجد الزر فاضغط «…» أولًا."],
-  "Выберите «На экран „Домой“» {0} — он ниже в списке.": ["Choose «Add to Home Screen» {0} — it's further down the list.", "اختر «إضافة إلى الشاشة الرئيسية» {0} — تجده أسفل القائمة."],
-  "Нажмите «Добавить». Значок появится на экране «Домой» — открывайте тренажёр с него.": ["Tap «Add». The icon appears on your Home Screen — open the trainer from there.", "اضغط «إضافة». ستظهر الأيقونة على الشاشة الرئيسية — افتح المدرّب منها."],
-  "Сначала откройте сайт в браузере: меню ⋮ → «Открыть в браузере».": ["First open the site in your browser: the ⋮ menu → «Open in browser».", "افتح الموقع أولًا في المتصفح: القائمة ⋮ ← «فتح في المتصفح»."],
-  "Откройте меню браузера {0} — вверху справа.": ["Open the browser menu {0} at the top right.", "افتح قائمة المتصفح {0} في الأعلى."],
-  "Выберите «Установить приложение» или «Добавить на главный экран».": ["Choose «Install app» or «Add to Home screen».", "اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»."],
-  "Подтвердите — значок появится на главном экране.": ["Confirm — the icon appears on your home screen.", "أكّد — ستظهر الأيقونة على الشاشة الرئيسية."],
-  "В меню «Файл» выберите «Добавить в Dock».": ["In the File menu, choose «Add to Dock».", "من قائمة «ملف» اختر «إضافة إلى Dock»."],
-  "Нажмите «Добавить» — тренажёр появится в Dock и в Launchpad.": ["Click «Add» — the trainer appears in the Dock and Launchpad.", "انقر «إضافة» — سيظهر المدرّب في Dock وLaunchpad."],
+  "Откройте сайт в Safari: меню «…» → «Открыть в Safari»": ["Open the site in Safari: the «…» menu → «Open in Safari»", "افتح الموقع في Safari: القائمة «…» ← «فتح في Safari»"],
+  "Откройте тренажёр в Safari": ["Open the trainer in Safari", "افتح المدرّب في Safari"],
+  "Откройте тренажёр в браузере": ["Open the trainer in your browser", "افتح المدرّب في المتصفح"],
+  "Нажмите «Поделиться» {0} вверху справа": ["Tap Share {0} at the top right", "اضغط «مشاركة» {0} في الأعلى"],
+  "Нажмите «Поделиться» {0} в адресной строке": ["Tap Share {0} in the address bar", "اضغط «مشاركة» {0} في شريط العنوان"],
+  "Нажмите «Поделиться» {0} внизу экрана": ["Tap Share {0} at the bottom of the screen", "اضغط «مشاركة» {0} أسفل الشاشة"],
+  "Нажмите значок {0} внизу экрана": ["Tap the {0} icon at the bottom of the screen", "اضغط الأيقونة {0} أسفل الشاشة"],
+  "Выберите «Поделиться» {0}": ["Choose Share {0}", "اختر «مشاركة» {0}"],
+  "Прокрутите вниз и выберите {0} «На экран „Домой“»": ["Scroll down and choose {0} «Add to Home Screen»", "مرّر إلى الأسفل واختر {0} «إضافة إلى الشاشة الرئيسية»"],
+  "Нажмите «Показать больше» {0}": ["Tap «View More» {0}", "اضغط «عرض المزيد» {0}"],
+  "Выберите {0} «Добавить на экран „Домой“»": ["Choose {0} «Add to Home Screen»", "اختر {0} «إضافة إلى الشاشة الرئيسية»"],
+  "Нажмите «Добавить» — готово": ["Tap «Add» — done", "اضغط «إضافة» — تمّ"],
+  "iOS 18 и ниже": ["iOS 18 or older", "iOS 18 وأقدم"],
+  "iOS 26 и новее": ["iOS 26 or newer", "iOS 26 وأحدث"],
+  "Остановить анимацию": ["Pause the animation", "إيقاف الحركة مؤقتًا"],
+  "Продолжить анимацию": ["Play the animation", "متابعة الحركة"],
+  "Браузер": ["Browser", "المتصفح"],
+  "На экран «Домой»": ["Add to Home Screen", "إضافة إلى الشاشة الرئيسية"],
+  "Добавить на экран «Домой»": ["Add to Home Screen", "إضافة إلى الشاشة الرئيسية"],
+  "Скопировать": ["Copy", "نسخ"],
+  "В закладки": ["Add Bookmark", "إضافة إشارة"],
+  "Список для чтения": ["Reading List", "قائمة القراءة"],
+  "Показать больше": ["View More", "عرض المزيد"],
+  "Добавить закладку в папку": ["Add Bookmark to Folder", "إضافة إشارة إلى مجلد"],
+  "Добавить в Избранное": ["Add to Favorites", "إضافة إلى المفضلة"],
+  "Найти на странице": ["Find on Page", "بحث في الصفحة"],
+  "Добавить разметку": ["Markup", "تمييز"],
+  "Напечатать": ["Print", "طباعة"],
+  "Поделиться": ["Share", "مشاركة"],
+  "Добавить в закладки": ["Add Bookmark", "إضافة إشارة مرجعية"],
+  "Масштаб страницы": ["Page Zoom", "تكبير الصفحة"],
+  "Новая вкладка": ["New Tab", "علامة تبويب جديدة"],
+  "Новая частная вкладка": ["New Private Tab", "علامة تبويب خاصة"],
+  "Сообщения": ["Messages", "الرسائل"],
+  "Почта": ["Mail", "البريد"],
+  "Заметки": ["Notes", "الملاحظات"],
+  "Открыть как веб-приложение": ["Open as Web App", "فتح كتطبيق ويب"],
+  "Тренажёр": ["Trainer", "المدرّب"],
+  "Откройте сайт в браузере: меню ⋮ → «Открыть в браузере»": ["Open the site in your browser: the ⋮ menu → «Open in browser»", "افتح الموقع في المتصفح: القائمة ⋮ ← «فتح في المتصفح»"],
+  "Нажмите {0} вверху справа": ["Tap {0} at the top right", "اضغط {0} في الأعلى"],
+  "Выберите «Установить приложение» или «Добавить на главный экран»": ["Choose «Install app» or «Add to Home screen»", "اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»"],
+  "Нажмите «Установить» — готово": ["Tap «Install» — done", "اضغط «تثبيت» — تمّ"],
+  "Откройте меню «Файл» вверху экрана": ["Open the File menu at the top of the screen", "افتح قائمة «الملف» أعلى الشاشة"],
+  "Выберите «Добавить в Dock»": ["Choose «Add to Dock»", "اختر «إضافة إلى Dock»"],
+  "Добавить в Dock…": ["Add to Dock…", "إضافة إلى Dock…"],
+  "Добавить в Dock": ["Add to Dock", "إضافة إلى Dock"],
+  "Правка": ["Edit", "تحرير"],
+  "Новое окно": ["New Window", "نافذة جديدة"],
   "Установить приложение": ["Install the app", "تثبيت التطبيق"],
   "На экран «Домой» — как обычное приложение": ["To your Home Screen, like a regular app", "على الشاشة الرئيسية كتطبيق عادي"],
   "Своё окно и значок на компьютере": ["Its own window and icon on your computer", "نافذة وأيقونة خاصة على حاسوبك"],
@@ -3316,21 +3575,181 @@ async function instGo() {
   instWrite({ ...instRead(), until: Date.now() + 3 * 864e5 });
   instHow();
 }
+/* «Как установить»: a phone on the screen goes through the install by itself, tap by tap, and the steps beside it
+   light up. All drawn with markup (no video): sharp, works offline, in the chosen language.
+   HOW[mode](v) → { tabs, cls, html, steps, frames }; a frame: [scene classes of .ip, step, ms before the tap, what is tapped, 'swipe']. */
+const HOW_IC = {
+  share: sv('<path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
+  lines: sv('<path d="M5 8h14M5 12.5h14M5 17h8"/>'),
+  dots: sv('<circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/>', true),
+  vdots: sv('<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>', true),
+  add: sv('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>'),
+  chev: sv('<path d="m6 9.5 6 6 6-6"/>'),
+  back: sv('<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>'),
+  fwd: sv('<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>'),
+  reload: sv('<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M17.5 3v4.2h-4.2"/>'),
+  tabs: sv('<rect x="4" y="8" width="12" height="12" rx="2.5"/><path d="M8.5 4.5H17A2.5 2.5 0 0 1 19.5 7v8.5"/>'),
+  mark: sv('<path d="M7 4h10v16l-5-4.5L7 20Z"/>'),
+  book: sv('<path d="M12 6.5C10 5 7 4.8 3.5 5v13c3.5-.2 6.5 0 8.5 1.5 2-1.5 5-1.7 8.5-1.5V5C17 4.8 14 5 12 6.5Zm0 0v13"/>'),
+  find: sv('<path d="M18 10V6.5L14.5 3H6v18h5"/><circle cx="15" cy="16" r="3.5"/><path d="m17.7 18.7 2.3 2.3"/>'),
+  zoom: sv('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 8v5M8 10.5h5"/>'),
+  copy: sv('<rect x="4" y="8" width="11" height="13" rx="2"/><path d="M9 8V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/>'),
+  read: sv('<circle cx="6.5" cy="13" r="3.5"/><circle cx="17.5" cy="13" r="3.5"/><path d="M10 12.5c1-1 3-1 4 0M3 13l1.5-5M21 13l-1.5-5"/>'),
+  star: sv('<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z"/>'),
+  pen: sv('<circle cx="12" cy="12" r="8.5"/><path d="M9 16l3-8.5L15 16M10 13.5h4"/>'),
+  print: sv('<path d="M7 9V4h10v5M7 17H4V9h16v8h-3"/><path d="M7 14h10v6H7Z"/>'),
+  eye: sv('<circle cx="12" cy="12" r="8.5"/><path d="M9 9.5 15 15M15 9.5 9 15"/>'),
+  drop: sv('<path d="M12 21V10M8.5 13.5 12 10l3.5 3.5"/><path d="M6 15a8 8 0 1 1 12 0"/>'),
+  chat: sv('<path d="M12 5c5 0 8.5 2.8 8.5 6.5S17 18 12 18c-.9 0-1.7-.1-2.5-.3L5 19.5l1-3.2c-1.6-1.2-2.5-2.9-2.5-4.8C3.5 7.8 7 5 12 5Z"/>'),
+  mail: sv('<rect x="3.5" y="6" width="17" height="12.5" rx="2"/><path d="m4 7.5 8 6 8-6"/>'),
+  note: sv('<path d="M5 5h14v14H5ZM5 9h14M8 12.5h8M8 15.5h5"/>'),
+  phone: sv('<path d="M17 13v5.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h3"/><path d="M17 3.5V10M14 7.3l3 3 3-3"/>'),
+  dock: sv('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M7 15.5h10"/>'),
+  web: '<svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="#F7F9FC"/><circle cx="30" cy="30" r="23" fill="#2B8FEA"/><g fill="none" stroke="#fff" stroke-width="2"><ellipse cx="30" cy="30" rx="10" ry="23"/><path d="M7 30h46M11 18.5h38M11 41.5h38"/></g></svg>',
+  compass: '<svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="#F7F9FC"/><circle cx="30" cy="30" r="24" fill="#2B8FEA"/><circle cx="30" cy="30" r="20.5" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="1.1 4.267" opacity=".85"/><path d="m45 15-11.5 18.5-7-7Z" fill="#F0453A"/><path d="m15 45 11.5-18.5 7 7Z" fill="#fff"/></svg>'
+};
+const howKey = ic => `<span class="inst-k">${HOW_IC[ic]}</span>`;
+const howRow = (ic, t, cls = '') => `<span class="ip-r ${cls}">${HOW_IC[ic]}<span>${t}</span></span>`;
+const howApp = (cls, ic, name) => `<span class="ip-app ${cls}"><i>${ic}</i><b>${name}</b></span>`;
+// the browser's own small window: the name, the address, two buttons (Android and Mac)
+const howAsk = (title, host, yes) => `<span class="ip-ask"><b>${title}</b><span class="ip-fr">${HOW_ICON}<span>${T('Тренажёр')}<em>${host}</em></span></span><span class="ip-btns"><span>${T('Отмена')}</span><span class="t-ok">${yes}</span></span></span>`;
+const HOW_ICON = '<img src="icons/icon-180.png" alt="">';
+const howPage = () => `<span class="ip-page"><span class="ip-ph">${I.menu}<span>${T('Тренажёр')}</span></span><span class="ip-l"></span><span class="ip-l" style="width:64%"></span><span class="ip-o" style="--w:58%"></span><span class="ip-o r" style="--w:44%"></span><span class="ip-o" style="--w:66%"></span><span class="ip-o" style="--w:50%"></span></span>`;
+// step 1 is already done when the site is open in the right browser: a tick instead of the number
+const howStep1 = (other, name) => IN_APP ? { t: other } : { t: name, did: true };
+// iOS by the browser's own number: iOS 26 and later freeze the system's number in the address line of the browser at 18.6–18.7
+const HOW_IPAD = IOS && !/iPhone|iPod/.test(UA);
+function howIosV() {
+  const s = /Version\/(\d+)/.exec(UA), o = /OS (\d+)_(\d+)/.exec(UA);
+  const v = s ? +s[1] : o ? (+o[1] === 18 && +o[2] >= 6 ? 27 : +o[1]) : 27;
+  return v >= 27 ? 27 : v === 26 ? 26 : 18;
+}
+const HOW = {
+  ios(v) {
+    const top = IOS_OTHER || HOW_IPAD, old = v === 18, host = esc(location.hostname), one = top || old; // one: Share is right there, no menu first
+    if (top && v === 27) v = 26; // the same picture
+    const add = old ? T('На экран «Домой»') : T('Добавить на экран «Домой»');
+    const acts = `<span class="ip-g rnd"><span><i>${HOW_IC.copy}</i>${T('Скопировать')}</span><span><i>${HOW_IC.mark}</i>${T('В закладки')}</span><span><i>${HOW_IC.read}</i>${T('Список для чтения')}</span><span class="t-more"><i>${HOW_IC.chev}</i>${T('Показать больше')}</span></span>`;
+    const list = `<span class="ip-c">${howRow('book', T('Добавить закладку в папку'))}${howRow('star', T('Добавить в Избранное'))}${howRow('find', T('Найти на странице'))}${howRow('add', add, 't-add')}</span><span class="ip-c">${howRow('pen', T('Добавить разметку'))}${howRow('print', T('Напечатать'))}</span>`;
+    const bar = top ? `<span class="ip-url">${HOW_IC.reload}<b>${host}</b><i class="t-menu">${HOW_IC.share}</i></span>`
+      : old ? `<span class="ip-url"><b>${host}</b>${HOW_IC.reload}</span><span class="ip-row5"><i>${HOW_IC.back}</i><i class="dim">${HOW_IC.fwd}</i><i class="t-menu">${HOW_IC.share}</i><i>${HOW_IC.book}</i><i>${HOW_IC.tabs}</i></span>`
+      : v === 27 ? `<span class="ip-b">${HOW_IC.back}</span><span class="ip-url"><i class="t-menu">${HOW_IC.lines}</i><b>${host}</b>${HOW_IC.reload}</span><span class="ip-b">${HOW_IC.tabs}</span>`
+      : `<span class="ip-b">${HOW_IC.back}</span><span class="ip-url"><b>${host}</b>${HOW_IC.reload}</span><span class="ip-b t-menu">${HOW_IC.dots}</span>`;
+    const menu = one ? '' : `<span class="ip-menu">${howRow('share', T('Поделиться'), 't-share')}${howRow('mark', T('Добавить в закладки'))}${howRow('book', T('Добавить закладку в папку'))}<span class="ip-sep"></span>${v === 27 ? howRow('find', T('Найти на странице')) + howRow('zoom', T('Масштаб страницы')) : howRow('add', T('Новая вкладка')) + howRow('eye', T('Новая частная вкладка'))}</span>`;
+    const l18 = `<span class="ip-c">${howRow('copy', T('Скопировать'))}${howRow('read', T('Список для чтения'))}</span>`;
+    const color = (c, ic, t) => `<span><i style="background:${c}">${HOW_IC[ic]}</i>${t}</span>`;
+    const card = `<span class="ip-shh">${HOW_ICON}<span><b>${T('Тренажёр тестов')}</b><em>${host}</em></span></span><span class="ip-g">${color('#2E8BF0', 'drop', 'AirDrop')}${color('#35C659', 'chat', T('Сообщения'))}${color('#2FA4F5', 'mail', T('Почта'))}${color('#F2B705', 'note', T('Заметки'))}</span>${old ? l18 : acts}`;
+    const html = howApp('ip-saf', top && !HOW_IPAD ? HOW_IC.web : HOW_IC.compass, top && !HOW_IPAD ? T('Браузер') : 'Safari') + howApp('ip-our', HOW_ICON, T('Тренажёр'))
+      + `<span class="ip-win">${howPage()}<span class="ip-pill"><b>${host}</b></span><span class="ip-bar">${bar}</span>${menu}
+<span class="ip-sh">${card}</span><span class="ip-full"><span class="ip-fin">${card}${list}</span></span>
+<span class="ip-form"><span class="ip-fh">${old ? `<span>${T('Отменить')}</span>` : `<i>${I.x}</i>`}<b>${T('На экран «Домой»')}</b><span class="t-ok">${T('Добавить')}</span></span><span class="ip-c"><span class="ip-fr">${HOW_ICON}<span>${T('Тренажёр')}<em>https://${host}</em></span></span></span>${old ? '' : `<span class="ip-c"><span class="ip-fr"><span class="ip-wa">${T('Открыть как веб-приложение')}</span><i class="ip-sw"></i></span></span>`}</span></span>
+<span class="ip-own">${howPage()}</span>`;
+    const W = 'win pg', end = [['win pg sh fl fm', 0, 1500, '.t-ok'], ['pg sh fl fm dn', 0, 1700, '.ip-our>i'], ['pg sh fl fm dn ap', 0, 2400]];
+    const steps = [howStep1(T('Откройте сайт в Safari: меню «…» → «Открыть в Safari»'), top && !HOW_IPAD ? T('Откройте тренажёр в браузере') : T('Откройте тренажёр в Safari'))];
+    const frames = [['', 1, 900, '.ip-saf>i'], ['win', 1, 950], [W, 2, 1100, '.t-menu']];
+    if (one) steps.push({ t: top ? (HOW_IPAD ? T('Нажмите «Поделиться» {0} вверху справа', howKey('share')) : T('Нажмите «Поделиться» {0} в адресной строке', howKey('share'))) : T('Нажмите «Поделиться» {0} внизу экрана', howKey('share')) });
+    else {
+      steps.push({ t: T('Нажмите значок {0} внизу экрана', howKey(v === 27 ? 'lines' : 'dots')) }, { t: T('Выберите «Поделиться» {0}', howKey('share')) });
+      frames.push([W + ' mn', 3, 1300, '.t-share']);
+    }
+    let n = steps.length + 1;
+    if (old) {
+      frames.push([W + ' sh', n, 1000, '.ip-sh', 'swipe'], [W + ' sh fl', n, 1300, '.ip-full .t-add']);
+      steps.push({ t: T('Прокрутите вниз и выберите {0} «На экран „Домой“»', howKey('add')) });
+    } else {
+      frames.push([W + ' sh', n, 1500, '.ip-sh .t-more>i'], [W + ' sh fl', n + 1, 1700, '.ip-full .t-add']);
+      steps.push({ t: T('Нажмите «Показать больше» {0}', howKey('chev')) }, { t: T('Выберите {0} «Добавить на экран „Домой“»', howKey('add')) });
+    }
+    steps.push({ t: T('Нажмите «Добавить» — готово') });
+    n = steps.length;
+    end.forEach(f => { f[1] = n; frames.push(f); });
+    return { cls: 'v' + v + (top ? ' top' : ''), html, steps, frames, tabs: top ? [[18, T('iOS 18 и ниже')], [26, T('iOS 26 и новее')]] : [[18, T('iOS 18 и ниже')], [26, 'iOS 26'], [27, 'iOS 27']] };
+  },
+  android() {
+    const host = esc(location.hostname);
+    const html = howApp('ip-saf', HOW_IC.web, T('Браузер')) + howApp('ip-our', HOW_ICON, T('Тренажёр'))
+      + `<span class="ip-win">${howPage()}<span class="ip-pill"><b>${host}</b></span><span class="ip-bar"><span class="ip-url"><b>${host}</b></span><span class="ip-b t-menu">${HOW_IC.vdots}</span></span>
+<span class="ip-menu">${howRow('add', T('Новая вкладка'))}${howRow('star', T('Добавить в закладки'))}<span class="ip-sep"></span>${howRow('phone', T('Установить приложение'), 't-add')}${howRow('find', T('Найти на странице'))}${howRow('share', T('Поделиться'))}</span>
+<span class="ip-dim"></span>${howAsk(T('Установить приложение'), host, T('Установить'))}</span><span class="ip-own">${howPage()}</span>`;
+    const steps = [howStep1(T('Откройте сайт в браузере: меню ⋮ → «Открыть в браузере»'), T('Откройте тренажёр в браузере')),
+      { t: T('Нажмите {0} вверху справа', howKey('vdots')) }, { t: T('Выберите «Установить приложение» или «Добавить на главный экран»') }, { t: T('Нажмите «Установить» — готово') }];
+    const frames = [['', 1, 900, '.ip-saf>i'], ['win', 1, 950], ['win pg', 2, 1100, '.t-menu'], ['win pg mn', 3, 1500, '.t-add'],
+      ['win pg fm', 4, 1500, '.t-ok'], ['pg fm dn', 4, 1700, '.ip-our>i'], ['pg fm dn ap', 4, 2400]];
+    return { cls: 'and top', html, steps, frames };
+  },
+  mac() {
+    const host = esc(location.hostname), dots = '<i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i>';
+    const di = (n, body, cls = '', bg = '') => `<span class="mc-i ${cls}" style="--n:${n}"><i${bg ? ` style="background:${bg}"` : ''}>${body}</i></span>`;
+    const html = `<span class="mc-dock">${di(0, HOW_IC.mail, '', '#2FA4F5')}${di(1, HOW_IC.compass, 'mc-saf')}${di(2, HOW_IC.chat, '', '#35C659')}${di(3, HOW_IC.note, '', '#F2B705')}${di(4, HOW_ICON, 'mc-our')}</span>
+<span class="ip-win"><span class="mc-top">${dots}<b class="mc-url">${host}</b></span>${howPage()}<span class="ip-pill"><b>${host}</b></span><span class="ip-dim"></span>${howAsk(T('Добавить в Dock'), host, T('Добавить'))}</span>
+<span class="ip-own"><span class="mc-top">${dots}<b>${T('Тренажёр')}</b></span>${howPage()}</span>
+<span class="mc-bar"><b class="mc-a">Safari</b><span class="mc-file"><b class="t-file">${T('Файл')}</b><span class="ip-menu">${howRow('tabs', T('Новое окно'))}${howRow('add', T('Новая вкладка'))}<span class="ip-sep"></span>${howRow('share', T('Поделиться'))}${howRow('dock', T('Добавить в Dock…'), 't-add')}<span class="ip-sep"></span>${howRow('print', T('Напечатать'))}</span></span><b>${T('Правка')}</b></span>`;
+    const steps = [{ t: T('Откройте тренажёр в Safari'), did: true }, { t: T('Откройте меню «Файл» вверху экрана') }, { t: T('Выберите «Добавить в Dock»') }, { t: T('Нажмите «Добавить» — готово') }];
+    const frames = [['', 1, 900, '.mc-saf'], ['win', 1, 950], ['win pg', 2, 1100, '.t-file'], ['win pg mn', 3, 1500, '.t-add'],
+      ['win pg fm', 4, 1500, '.t-ok'], ['pg fm dn', 4, 1700, '.mc-our'], ['pg fm dn ap', 4, 2400]];
+    return { cls: 'mac', html, steps, frames };
+  }
+};
 function instHow() {
-  const k = ic => `<span class="inst-k">${ic}</span>`;
-  const ADD = sv('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>');
-  const DOTS = sv('<circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/>', true);
-  const steps = [];
-  if (IOS) {
-    if (IN_APP) steps.push(T('Сначала откройте сайт в Safari: меню «…» → «Открыть в Safari».'));
-    steps.push(IOS_OTHER ? T('Нажмите «Поделиться» {0} в адресной строке.', k(FA_ICON.share)) : T('Нажмите «Поделиться» {0} внизу экрана. Если кнопки не видно, сначала нажмите «…».', k(FA_ICON.share)),
-      T('Выберите «На экран „Домой“» {0} — он ниже в списке.', k(ADD)), T('Нажмите «Добавить». Значок появится на экране «Домой» — открывайте тренажёр с него.'));
-  } else if (ANDROID) {
-    if (IN_APP) steps.push(T('Сначала откройте сайт в браузере: меню ⋮ → «Открыть в браузере».'));
-    steps.push(T('Откройте меню браузера {0} — вверху справа.', k(DOTS)), T('Выберите «Установить приложение» или «Добавить на главный экран».'), T('Подтвердите — значок появится на главном экране.'));
-  } else steps.push(T('В меню «Файл» выберите «Добавить в Dock».'), T('Нажмите «Добавить» — тренажёр появится в Dock и в Launchpad.'));
-  const html = `<div class="dlg"><div class="fac-head"><div class="dlg-title">${T('Как установить')}</div></div><ol class="inst-steps">${steps.map((x, i) => `<li><span class="inst-n">${i + 1}</span><span>${x}</span></li>`).join('')}</ol><button type="button" class="dlg-btn" data-s="close">${T('Понятно')}</button></div>`;
-  openSheet({ cls: 'dialog inst-how', html, onClick: (act, el, e, close) => { if (act === 'close') close(); } });
+  const mode = IOS ? 'ios' : ANDROID ? 'android' : 'mac';
+  let v = mode === 'ios' ? howIosV() : 0, film = null, on = true, i = 0, timers = [];
+  const html = `<div class="sheet-head"><button type="button" class="mt-x" data-s="close" aria-label="${T('Закрыть')}">${I.x}</button><div class="mt-htitle">${T('Как установить')}</div><span></span></div><div class="how-body"></div>`;
+  const sh = openSheet({
+    cls: 'how', html, onClose: () => stop(),
+    onClick: (act, el, e, close) => {
+      if (act === 'close') close();
+      else if (act === 'v') { v = +el.dataset.v; on = true; fill(); }
+      else if (act === 'step') { on = true; const n = +el.dataset.i; show(film.frames.findIndex(f => f[1] === n)); }
+      else if (act === 'pp') { on = !on; show(i); }
+    }
+  });
+  sh.panel.setAttribute('aria-label', T('Как установить'));
+  const $ = q => sh.panel.querySelector(q), later = (f, ms) => timers.push(setTimeout(f, ms));
+  function stop() { timers.forEach(clearTimeout); timers = []; }
+  function fill() {
+    film = HOW[mode](v);
+    $('.how-body').innerHTML = `${film.tabs ? `<div class="how-tabs">${film.tabs.map(([n, t]) => `<button type="button" class="how-tab${film.cls.split(' ')[0] === 'v' + n ? ' on' : ''}" data-s="v" data-v="${n}" aria-pressed="${film.cls.split(' ')[0] === 'v' + n}">${t}</button>`).join('')}</div>` : ''}<div class="how-main"><div class="how-stage"><div class="ip" aria-hidden="true"><div class="ip-scr">${film.html}</div><span class="ip-isl"></span></div><div class="ip-tap" aria-hidden="true"><i></i></div><button type="button" class="how-pp" data-s="pp">${I.play}</button></div>
+<ol class="inst-steps">${film.steps.map((x, n) => `<li><button type="button" class="how-step${x.did ? ' did' : ''}" data-s="step" data-i="${n + 1}"><span class="inst-n">${x.did ? I.check : n + 1}</span><span>${x.t}</span></button></li>`).join('')}</ol></div>`;
+    show(0);
+  }
+  // what depends on the size of the picture (it changes when the phone is turned)
+  function measure() {
+    const ip = $('.ip'), H = $('.ip-scr').clientHeight, bar = $('.ip-bar'), url = $('.ip-url'), card = $('.ip-sh'), set = (k, n) => ip.style.setProperty(k, Math.round(n) + 'px');
+    if (bar) set('--pd', bar.offsetTop + url.offsetTop + url.offsetHeight / 2 - H / 2);
+    if (card) { set('--sh', card.offsetHeight); set('--up', H - card.offsetHeight - 46 + ($('.ip-fin .rnd') || $('.ip-fin .ip-c')).offsetTop); }
+  }
+  // a short screen scrolls: the lit step stays in sight below the phone
+  function follow(st) {
+    const bd = $('.how-body'), me = $('.how-step.on');
+    if (!me || bd.scrollHeight <= bd.clientHeight + 4 || getComputedStyle(st).position !== 'sticky') return;
+    const m = me.getBoundingClientRect(), lo = bd.getBoundingClientRect().bottom - 8, hi = st.getBoundingClientRect().bottom + 6, dy = m.bottom > lo ? m.bottom - lo : m.top < hi ? m.top - hi : 0;
+    if (dy) bd.scrollBy({ top: dy, behavior: RM.matches ? 'auto' : 'smooth' });
+  }
+  // one frame: the scene, a pause to look at it, the tap, the next one
+  function show(n) {
+    stop();
+    if (!sh.panel.isConnected) return;
+    i = n % film.frames.length;
+    const [scene, step, ms, sel, swipe] = film.frames[i], ip = $('.ip'), tap = $('.ip-tap'), st = $('.how-stage');
+    ip.querySelectorAll('.hit').forEach(x => x.classList.remove('hit'));
+    ip.className = 'ip ' + film.cls + ' ' + scene;
+    if (!i) measure();
+    st.classList.toggle('off', !on);
+    $('.how-pp').setAttribute('aria-label', on ? T('Остановить анимацию') : T('Продолжить анимацию'));
+    sh.panel.querySelectorAll('.how-step').forEach(b => { const me = +b.dataset.i === step; b.classList.toggle('on', me); if (me) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    follow(st);
+    if (!on) { tap.classList.remove('go'); return; }
+    if (!sel) return later(() => show(i + 1), ms);
+    later(() => {
+      const el = ip.querySelector(sel), r = el.getBoundingClientRect(), s = st.getBoundingClientRect(), x = r.left + r.width / 2 - s.left, y = r.top + r.height / 2 - s.top;
+      tap.style.transform = `translate(${x}px,${y}px)`;
+      tap.classList.remove('go'); void tap.offsetWidth; tap.classList.add('go');
+      if (swipe && !RM.matches) tap.animate([{ transform: `translate(${x}px,${y + 62}px)` }, { transform: `translate(${x}px,${y + 62}px)`, offset: .45, easing: 'cubic-bezier(0.77,0,0.175,1)' }, { transform: `translate(${x}px,${y - 62}px)` }], 1050);
+      if (!swipe) later(() => el.classList.add('hit'), 480);
+      later(() => show(i + 1), swipe ? 700 : 660);
+    }, ms);
+  }
+  fill();
 }
 function renderMenuBody() {
   const top = elMenuBody.scrollTop;
