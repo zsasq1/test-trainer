@@ -3630,6 +3630,8 @@ const howRow = (ic, t, cls = '') => `<span class="ip-r ${cls}">${HOW_IC[ic]}<spa
 const howApp = (cls, ic, name) => `<span class="ip-app ${cls}"><i>${ic}</i><b>${name}</b></span>`;
 // the browser's own small window: the name, the address, two buttons (Android and Mac)
 const howAsk = (title, host, yes) => `<span class="ip-ask"><b>${title}</b><span class="ip-fr">${HOW_ICON}<span>${T('Тренажёр')}<em>${host}</em></span></span><span class="ip-btns"><span>${T('Отмена')}</span><span class="t-ok">${yes}</span></span></span>`;
+// the address in the picture: the site's own name, never the digits of a local copy (127.0.0.1)
+const HOW_HOST = /[a-z]\.[a-z]/i.test(location.hostname) ? esc(location.hostname) : 'zsasq1.github.io';
 const HOW_ICON = '<img src="icons/icon-180.png" alt="">';
 const howPage = () => `<span class="ip-page"><span class="ip-ph">${I.menu}<span>${T('Тренажёр')}</span></span><span class="ip-l"></span><span class="ip-l" style="width:64%"></span><span class="ip-o" style="--w:58%"></span><span class="ip-o r" style="--w:44%"></span><span class="ip-o" style="--w:66%"></span><span class="ip-o" style="--w:50%"></span></span>`;
 // step 1 is already done when the site is open in the right browser: a tick instead of the number
@@ -3643,7 +3645,7 @@ function howIosV() {
 }
 const HOW = {
   ios(v) {
-    const top = IOS_OTHER || HOW_IPAD, old = v === 18, host = esc(location.hostname), one = top || old; // one: Share is right there, no menu first
+    const top = IOS_OTHER || HOW_IPAD, old = v === 18, host = HOW_HOST, one = top || old; // one: Share is right there, no menu first
     if (top && v === 27) v = 26; // the same picture
     const add = old ? T('На экран «Домой»') : T('Добавить на экран «Домой»');
     const acts = `<span class="ip-g rnd"><span><i>${HOW_IC.copy}</i>${T('Скопировать')}</span><span><i>${HOW_IC.mark}</i>${T('В закладки')}</span><span><i>${HOW_IC.read}</i>${T('Список для чтения')}</span><span class="t-more"><i>${HOW_IC.chev}</i>${T('Показать больше')}</span></span>`;
@@ -3683,7 +3685,7 @@ const HOW = {
     return { cls: 'v' + v + (top ? ' top' : ''), html, steps, frames, tabs: top ? [[18, T('iOS 18 и ниже')], [26, T('iOS 26 и новее')]] : [[18, T('iOS 18 и ниже')], [26, 'iOS 26'], [27, 'iOS 27']] };
   },
   android() {
-    const host = esc(location.hostname);
+    const host = HOW_HOST;
     const html = howApp('ip-saf', HOW_IC.web, T('Браузер')) + howApp('ip-our', HOW_ICON, T('Тренажёр'))
       + `<span class="ip-win">${howPage()}<span class="ip-pill"><b>${host}</b></span><span class="ip-bar"><span class="ip-url"><b>${host}</b></span><span class="ip-b t-menu">${HOW_IC.vdots}</span></span>
 <span class="ip-menu">${howRow('add', T('Новая вкладка'))}${howRow('star', T('Добавить в закладки'))}<span class="ip-sep"></span>${howRow('phone', T('Установить приложение'), 't-add')}${howRow('find', T('Найти на странице'))}${howRow('share', T('Поделиться'))}</span>
@@ -3695,7 +3697,7 @@ const HOW = {
     return { cls: 'and top', html, steps, frames };
   },
   mac() {
-    const host = esc(location.hostname), dots = '<i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i>';
+    const host = HOW_HOST, dots = '<i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i>';
     const di = (n, body, cls = '', bg = '') => `<span class="mc-i ${cls}" style="--n:${n}"><i${bg ? ` style="background:${bg}"` : ''}>${body}</i></span>`;
     const html = `<span class="mc-dock">${di(0, HOW_IC.mail, '', '#2FA4F5')}${di(1, HOW_IC.compass, 'mc-saf')}${di(2, HOW_IC.chat, '', '#35C659')}${di(3, HOW_IC.note, '', '#F2B705')}${di(4, HOW_ICON, 'mc-our')}</span>
 <span class="ip-win"><span class="mc-top">${dots}<b class="mc-url">${host}</b></span>${howPage()}<span class="ip-pill"><b>${host}</b></span><span class="ip-dim"></span>${howAsk(T('Добавить в Dock'), host, T('Добавить'))}</span>

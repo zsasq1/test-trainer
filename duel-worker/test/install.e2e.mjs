@@ -43,6 +43,8 @@ async function visit(t, opt, ua, stored, pre = {}) {
   t.ctxs.push(ctx);
   await ctx.route(u => !u.href.startsWith(srv.url), r => r.fulfill({ status: 404, body: '' }));
   await ctx.addInitScript(([st, pre]) => {
+    window.__at = {}; // когда появились вопрос и плашка
+    new MutationObserver(() => { for (const [n, q] of [['q', '#content .q'], ['inst', '.inst']]) if (!window.__at[n] && document.querySelector(q)) window.__at[n] = performance.now(); }).observe(document, { childList: true, subtree: true });
     window.__trMiss = new Set();
     if (st && !sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('TestTrainer.web.v1', st); }
     if (pre.standalone) Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true });
@@ -112,12 +114,13 @@ const record = p => p.evaluate(() => {
     }
   }).observe(sheet, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true, childList: true });
 });
-const film = p => p.evaluate(() => ({ scenes: window.__film.scenes, hits: window.__film.hits, ring: [...window.__film.ring] }));
+const film = p => p.evaluate(() => ({ scenes: window.__film.scenes, hits: window.__film.hits, ring: [...window.__film.ring], host: [...new Set([...document.querySelectorAll('.ip-pill b,.ip-url b,.mc-url,.ip em')].map(e => e.textContent.replace('https://', '')))].join(' ') }));
 // ждёт, пока анимация дойдёт до сцены с классом c, а потом начнётся сначала
 const loop = (p, c = 'ap') => p.waitForFunction(c => { const s = window.__film.scenes, i = s.findIndex(x => x.k.split(' ').includes(c)); return i > 0 && s.slice(i).some(x => !x.k); }, c, { timeout: 45000, polling: 200 });
 const NEW = ['', 'win', 'win pg', 'win pg mn', 'win pg sh', 'win pg sh fl', 'win pg sh fl fm', 'pg sh fl fm dn', 'pg sh fl fm dn ap', ''];
 const NO_MENU = NEW.filter(k => k !== 'win pg mn');
 function checkFilm(t, f, scenes, stepNos, taps) {
+  t.ok(f.host === 'zsasq1.github.io', 'в адресной строке — имя сайта, а не цифры: ' + f.host);
   const n = scenes.length;
   t.ok(JSON.stringify(f.scenes.slice(0, n).map(s => s.k)) === JSON.stringify(scenes), 'сцены по порядку до открытого приложения и снова сначала' + (JSON.stringify(f.scenes.slice(0, n).map(s => s.k)) === JSON.stringify(scenes) ? '' : ': ' + JSON.stringify(f.scenes.map(s => s.k))));
   const got = f.scenes.slice(0, n).map(s => s.step).join(' ');
@@ -145,9 +148,9 @@ const scenario = (title, run) => { if (!ONLY || ONLY.test(title)) list.push({ ti
 
 scenario('iPhone, Safari 18: плашка → анимация', async t => {
   const p = await visit(t, PHONE, UA.iphone, OLD);
-  await p.waitForTimeout(3000);
-  t.ok(!(await card(p)), 'сразу не выскакивает — ждёт, пока экран успокоится');
   await p.waitForSelector('.inst.show', { timeout: WAIT });
+  const calm = await p.evaluate(() => Math.round(window.__at.inst - window.__at.q)); // по часам страницы: загрузка компьютера не мешает
+  t.ok(calm > 4500, 'сразу не выскакивает — ждёт, пока экран успокоится: ' + calm + ' мс после вопроса');
   await p.waitForTimeout(400); // плашка ещё выезжает
   const c = await p.evaluate(() => {
     const el = document.querySelector('.inst'), r = el.getBoundingClientRect(), bar = document.getElementById('bottombar').getBoundingClientRect();
