@@ -738,11 +738,14 @@ textarea.f-in{resize:vertical;min-height:84px}
 .ip-dim.s{transition-duration:.45s}
 .ip.sh .ip-dim.s{opacity:.2}
 .ip.sh .ip-sh{transform:none}
+/* the round buttons of the bar would peep out from under the card's corners */
+.ip:not(.top):not(.v18) .ip-bar{transition:opacity .25s ease-out .1s}
+.ip.sh:not(.top):not(.v18) .ip-bar{opacity:0}
 .ip.fl .ip-sh{opacity:0;transition:opacity 0s .6s}
 .ip-shh{display:flex!important;align-items:center;gap:9px;margin:0 14px 9px;padding-bottom:9px;border-bottom:1px solid rgba(0,0,0,.1)}
 .ip-shh img,.ip-fr img{width:32px;height:32px;border-radius:8px;flex:none}
 .ip-shh b{font-size:12px;font-weight:600}
-.ip-g{display:grid!important;grid-template-columns:repeat(4,1fr);gap:2px;padding:0 6px;text-align:center;font-size:8px;line-height:1.2}
+.ip-g{display:grid!important;grid-template-columns:repeat(4,1fr);gap:3px;padding:0 5px;text-align:center;font-size:8px;line-height:1.2}
 .ip-g>span{min-width:0}
 .ip-g i{width:36px;height:36px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:19px;color:#fff}
 .ip-g.rnd{margin-top:9px}
@@ -761,18 +764,19 @@ textarea.f-in{resize:vertical;min-height:84px}
 .ip-sh .ip-c,.ip-fin .ip-c{margin:10px 5px 0}
 .ip-c{margin-bottom:9px;border-radius:14px;background:#fff;overflow:hidden}
 .ip-c .ip-r{min-height:30px;padding:4px 12px;white-space:nowrap;letter-spacing:-.1px}
+.ip-c .ip-r>span{min-width:0}
 .ip-c .ip-r+.ip-r{border-top:1px solid rgba(0,0,0,.07)}
-.ip-form{position:absolute;left:0;right:0;top:40px;bottom:0;padding:12px;border-radius:24px 24px 0 0;background:#F2F2F7;box-shadow:0 -6px 30px rgba(0,0,0,.16);transform:translateY(calc(100% + 40px));transition:transform .7s var(--sp);will-change:transform}
+.ip-form{position:absolute;left:0;right:0;top:40px;bottom:0;padding:12px 10px;border-radius:24px 24px 0 0;background:#F2F2F7;box-shadow:0 -6px 30px rgba(0,0,0,.16);transform:translateY(calc(100% + 40px));transition:transform .7s var(--sp);will-change:transform}
 .ip.fm .ip-form{transform:none}
-.ip-fh{display:flex!important;align-items:center;justify-content:space-between;gap:4px;margin-bottom:12px}
+.ip-fh{display:flex!important;align-items:center;justify-content:space-between;gap:7px;margin-bottom:12px}
 .ip-fh>i{flex:none;width:28px;height:28px;display:flex!important;align-items:center;justify-content:center;border-radius:50%;background:#fff;font-size:14px;box-shadow:0 1px 5px rgba(0,0,0,.1)}
-.ip-fh>b{min-width:0;font-size:10.5px;font-weight:600;letter-spacing:-.1px;text-align:center;white-space:nowrap}
-.ip-fh>span{flex:none;height:28px;padding:0 10px;border-radius:14px;background:#0A7AFF;color:#fff;font-size:12px;font-weight:600;line-height:28px}
+.ip-fh>b{flex:1;min-width:0;font-size:10.5px;font-weight:600;letter-spacing:-.1px;text-align:center;white-space:nowrap}
+.ip-fh>span{flex:none;height:28px;padding:0 9px;border-radius:14px;background:#0A7AFF;color:#fff;font-size:11px;font-weight:600;line-height:28px}
 .ip.v18 .ip-fh>span{padding:0;background:none;color:#0A7AFF;font-size:10.5px}
 .ip.v18 .ip-fh>b{font-size:10px;letter-spacing:-.2px}
 .ip.v18 .ip-fh>span:first-child{font-weight:400}
 .ip-fr{display:flex!important;align-items:center;gap:8px;padding:9px 12px;font-size:13px;white-space:nowrap}
-.ip-wa{font-size:10.5px;letter-spacing:-.15px}
+.ip-wa{min-width:0;font-size:10.5px;letter-spacing:-.15px}
 .ip-sw{margin-inline-start:auto;flex:none;width:36px;height:21px;border-radius:11px;background:#34C759}
 .ip-sw::after{content:'';display:block;width:17px;height:17px;border-radius:50%;background:#fff;transform:translate(calc(9.5px + var(--d)*7.5px),2px)}
 [dir="rtl"] .ip-sw::after{transform:translate(-2px,2px)}
@@ -791,11 +795,11 @@ textarea.f-in{resize:vertical;min-height:84px}
 .ip.fm .ip-dim{opacity:.38}
 .ip-ask{position:absolute;left:18px;right:18px;top:50%;height:124px;margin-top:-50px;padding:14px;border-radius:20px;background:#F7F8FC;box-shadow:0 10px 34px rgba(0,0,0,.34);opacity:0;transform:scale(.86);transition:transform .6s var(--spb),opacity .22s ease-out}
 .ip.fm .ip-ask{opacity:1;transform:none}
-.ip-ask>b{font-size:13px;font-weight:600}
+.ip-ask>b{font-size:13px;font-weight:600;white-space:nowrap}
 .ip-ask .ip-fr{padding:10px 0;gap:9px;font-size:12.5px}
 .ip-ask .ip-fr>span{min-width:0}
 .ip-btns{display:flex!important;justify-content:flex-end;gap:6px}
-.ip-btns span{height:27px;padding:0 13px;border-radius:14px;color:#0A66D6;font-size:12px;font-weight:600;line-height:27px;white-space:nowrap}
+.ip-btns span{min-width:0;height:27px;padding:0 12px;border-radius:14px;color:#0A66D6;font-size:12px;font-weight:600;line-height:27px;white-space:nowrap}
 .ip-btns .t-ok{background:#0A7AFF;color:#fff}
 /* Mac: a laptop — the menu bar, Safari's window and the Dock, where the icon lands */
 .ip.mac{left:20px;right:20px;top:50%;bottom:auto;width:auto;height:min(256px,100% - 44px);margin:0;transform:translateY(-53%);border:6px solid #15171B;border-bottom-width:9px;border-radius:13px 13px 5px 5px;font-size:10px}
@@ -3789,8 +3793,17 @@ function instHow() {
       if (me) { row.style.setProperty('--x', b.offsetLeft + 'px'); row.style.setProperty('--w', b.offsetWidth + 'px'); }
     });
   }
+  // Letters are wider on a real iPhone than on a computer, wider still with Bold Text: a line that does not fit gets a little smaller, together with its neighbours
+  function fit() {
+    ['.ip-fh>b', '.ip-wa', '.ip-c .ip-r>span', '.ip-g>span', '.ip-ask>b', '.ip-ask .ip-fr>span', '.ip-btns>span'].forEach(q => {
+      const els = [...sh.panel.querySelectorAll('.ip ' + q)];
+      let size = els.length ? parseFloat(getComputedStyle(els[0]).fontSize) : 0;
+      for (let n = 0; n < 12 && els.some(e => e.scrollWidth > e.clientWidth); n++) { size *= .97; els.forEach(e => { e.style.fontSize = size.toFixed(2) + 'px'; }); }
+    });
+  }
   // what depends on the size of the picture (it changes when the phone is turned)
   function measure() {
+    fit();
     const ip = $('.ip'), H = $('.ip-scr').clientHeight, win = $('.ip-win'), url = $('.ip-url,.mc-url'), card = $('.ip-sh'), set = (k, n) => ip.style.setProperty(k, Math.round(n) + 'px');
     let x = url.offsetWidth / 2, y = url.offsetHeight / 2;
     for (let e = url; e !== win; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }

@@ -142,7 +142,8 @@ function checkHits(t, f, taps) {
 }
 // окно: в пределах экрана, без прокрутки вбок, надписи вкладок не обрезаны
 async function checkFit(t, p, what) {
-  await p.waitForTimeout(350); // окно ещё выезжает снизу
+  await p.waitForTimeout(100); // окно ещё выезжает снизу: ждём, пока встанет на место
+  await p.evaluate(() => { const s = document.querySelector('.sheet.how'); return Promise.all(document.getAnimations().filter(a => a.effect.target.contains(s) && a.effect.getComputedTiming().endTime !== Infinity).map(a => a.finished.catch(() => {}))); });
   const g = await p.evaluate(() => {
     const s = document.querySelector('.sheet.how'), r = s.getBoundingClientRect(), b = document.querySelector('.how-body'), st = document.querySelector('.how-stage').getBoundingClientRect();
     return { in: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight + 1, wide: b.scrollWidth - b.clientWidth, doc: document.documentElement.scrollWidth - innerWidth, down: b.scrollHeight - b.clientHeight, stage: Math.round(st.height), cut: [...document.querySelectorAll('.how-tab,.how-step')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim()), close: document.querySelector('.sheet.how [data-s="close"]').getBoundingClientRect().height };
@@ -457,6 +458,32 @@ scenario('По-арабски', async t => {
       await shot(p, 'install-9-ar');
     }
   }));
+});
+
+// На настоящем iPhone буквы шире, чем в WebKit на Mac (на 4–6 %, с «Жирным шрифтом» — ещё больше): здесь они шире на ~10 %.
+// Надписи на картинке не должны ни налезать друг на друга, ни вылезать за край.
+for (const lang of ['ru', 'en', 'ar']) scenario(`Шрифт шире, чем здесь (${lang})`, async t => {
+  const p = await visit(t, DESK, UA.mac, { ...OLD, lang });
+  await p.addStyleTag({ content: '.ip *{letter-spacing:.6px!important} .ip.flat,.ip.flat *{transform:none!important;transition:none!important;animation:none!important}' });
+  await openHow(p);
+  for (const [dev, v] of [['ios', 18], ['ios', 26], ['ios', 27], ['android'], ['mac']]) {
+    await p.click(`.how-tab[data-v="${dev}"]`); if (v) await p.click(`.how-tab[data-v="${v}"]`);
+    const bad = await p.evaluate(() => {
+      const ip = document.querySelector('.ip'), out = []; ip.classList.add('flat'); // без сдвигов: все сцены меряются сразу
+      const text = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+      for (const row of ip.querySelectorAll('.ip-fh,.ip-fr,.ip-r,.ip-btns,.ip-shh,.ip-g,.ip-ask,.mc-bar')) {
+        const box = row.getBoundingClientRect(), kids = [...row.children].filter(e => getComputedStyle(e).position !== 'absolute').map(e => { const b = e.getBoundingClientRect(), x = e.textContent && !e.querySelector('.ip-menu') ? text(e) : b, own = !e.children.length && e.textContent && getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)'; return { n: e.textContent.trim() || e.className.baseVal || e.className || e.tagName, l: own ? x.left : Math.min(b.left, x.left), r: own ? x.right : Math.max(b.right, x.right), t: b.top, b: b.bottom }; });
+        const pad = parseFloat(getComputedStyle(row).paddingLeft);
+        kids.forEach((k, i) => {
+          if (k.l < box.left + pad - 1 || k.r > box.right - pad + 1) out.push(`«${k.n}» за краем на ${Math.max(box.left + pad - k.l, k.r - box.right + pad).toFixed(1)}`);
+          for (const o of kids.slice(i + 1)) if (k.t < o.b && o.t < k.b && k.l < o.r - .5 && o.l < k.r - .5) out.push(`«${k.n}» на «${o.n}» на ${Math.min(k.r - o.l, o.r - k.l).toFixed(1)}`);
+        });
+      }
+      ip.classList.remove('flat');
+      return [...new Set(out)];
+    });
+    t.ok(!bad.length, `${dev} ${v || ''}: надписи целиком и не налезают` + (bad.length ? ' — ' + bad.join('; ') : ''));
+  }
 });
 
 /* ---------- прогон: до 7 страниц сразу, отчёт по порядку ---------- */
