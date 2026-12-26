@@ -77,7 +77,16 @@ const settings = async p => {
 };
 // остановить анимацию на шаге i и дождаться, пока картинка уляжется: {x, y — центр цели q в долях картинки, …края в px}
 async function still(p, i, q) {
-  await p.click(`.how-step[data-i="${i}"]`); await p.click('.how-pp'); await p.waitForTimeout(650);
+  await p.click(`.how-step[data-i="${i}"]`); await p.click('.how-pp');
+  // ждём, пока на картинке всё доедет, а не «650 мс»: на занятом компьютере переходы длятся дольше
+  await p.evaluate(async () => {
+    const frame = () => new Promise(r => requestAnimationFrame(r)), stage = document.querySelector('.how-stage');
+    for (let calm = 0; calm < 3;) {
+      const run = stage.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity);
+      calm = run.length ? 0 : calm + 1;
+      await Promise.all(run.map(a => a.finished.catch(() => {}))); await frame();
+    }
+  });
   return p.evaluate(q => { const e = document.querySelector('.ip ' + q).getBoundingClientRect(), s = document.querySelector('.how-stage').getBoundingClientRect(); return { x: (e.left + e.width / 2 - s.left) / s.width, y: (e.top + e.height / 2 - s.top) / s.height, top: e.top - s.top, bottom: s.bottom - e.bottom, in: e.top >= s.top && e.bottom <= s.bottom && e.left >= s.left && e.right <= s.right }; }, q);
 }
 // ☰ → Настройки → «Установка»: не ждать плашку 5 секунд
@@ -107,7 +116,7 @@ const record = p => p.evaluate(() => {
     look();
     for (const m of ms) {
       const el = m.target, was = (m.oldValue || '').split(/\s+/);
-      if (el.classList.contains('ip-tap') && el.classList.contains('go')) R.ring.add(getComputedStyle(el.firstElementChild).animationName);
+      if (el.classList.contains('ip-tap') && el.classList.contains('go')) { const c = getComputedStyle(el); R.ring.add(c.transitionProperty === 'none' || !parseFloat(c.transitionDuration) ? 'на месте' : 'скользит'); }
       if (!el.classList.contains('hit') || was.includes('hit')) continue;
       const r = el.getBoundingClientRect(), s = sheet.querySelector('.how-stage').getBoundingClientRect(), q = sheet.querySelector('.ip-tap').getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
       R.hits.push({ el: (el.className.replace(/\s*\bhit\b/, '') || el.parentElement.className), on: x > r.left && x < r.right && y > r.top && y < r.bottom, seen: x > s.left && x < s.right && y > s.top && y < s.bottom, off: [Math.round(x - r.left - r.width / 2), Math.round(y - r.top - r.height / 2)] });
@@ -207,7 +216,7 @@ for (const [v, ua, side] of [[26, UA.iphone26, '…'], [27, UA.iphone27, '≡']]
   await loop(p);
   const f = await film(p);
   checkFilm(t, f, NEW, '1 1 2 3 4 5 6 6 6 1', ['ip-saf', 't-menu', 't-share', 't-more', 't-add', 't-ok', 'ip-our']);
-  t.ok(f.scenes[1].tr !== 'none' && f.ring.join() === 'ipTap', 'сайт вырастает из значка (движение есть), кольцо сжимается на цели');
+  t.ok(f.scenes[1].tr !== 'none' && f.ring.includes('скользит'), 'сайт вырастает из значка (движение есть), палец скользит от кнопки к кнопке');
   await shot(p, 'install-2-ios' + v);
 });
 
@@ -262,7 +271,7 @@ scenario('Меньше движения (prefers-reduced-motion)', async t => {
   const f = await film(p);
   t.ok(JSON.stringify(f.scenes.slice(0, 5).map(s => s.k)) === JSON.stringify(NEW.slice(0, 5)), 'анимация идёт, шаги те же');
   t.ok(f.scenes[1].tr === 'none' && !/transform/.test(await p.$eval('.ip-win', e => getComputedStyle(e).transitionProperty)), 'сцены сменяются проявлением, ничего не летает');
-  t.ok(f.ring.join() === 'ipTapRM', 'кольцо появляется на месте, без сжатия');
+  t.ok(f.ring.join() === 'на месте', 'палец появляется сразу на месте, без движения');
   checkHits(t, f, ['ip-saf', 't-menu', 't-share']);
 });
 
