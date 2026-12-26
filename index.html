@@ -623,6 +623,14 @@ textarea.f-in{resize:vertical;min-height:84px}
 /* «Как установить»: a phone that taps through the install by itself, the steps light up along with it */
 .sheet.how{display:flex;flex-direction:column;overflow:hidden;padding:0}
 .how-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:12px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.how-top{flex:none;display:flex;flex-direction:column;gap:8px}
+.how-top:empty{display:none}
+.how-ask,.set-inst{height:44px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:5px;background:var(--go);border:1px solid var(--go-line);color:var(--go-fg);font-size:16px;font-weight:700;box-shadow:0 2px 6px -2px var(--go-shadow);transition:transform .12s var(--ease-out)}
+.how-ask{font-size:15px}
+.set-inst{width:calc(100% - 16px);margin:8px 8px 6px}
+.set-inst .i{font-size:19px}
+.how-ask:active,.set-inst:active{background:var(--go-on);transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){ .how-ask:hover,.set-inst:hover{background:var(--go-h)} }
 .how-tabs{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:3px;border-radius:6px;background:var(--quiet);border:1px solid var(--quiet-line)}
 .how-tab{height:32px;border-radius:4px;font-size:12.5px;font-weight:700;color:var(--quiet-fg);white-space:nowrap}
 .how-tab.on{background:var(--surface);color:var(--accent);box-shadow:var(--btn-shadow)}
@@ -642,7 +650,7 @@ textarea.f-in{resize:vertical;min-height:84px}
 .inst-n{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--soft-accent);color:var(--accent);font-size:13px;font-weight:700}
 .inst-k{display:inline-flex;align-items:center;justify-content:center;vertical-align:-6px;width:24px;height:24px;margin:0 1px;border-radius:5px;background:var(--surface);border:1px solid var(--accent-line);color:var(--accent);font-size:15px}
 @media (hover:hover) and (pointer:fine){ .how-step:not(.on):hover{background:var(--ink-soft)} }
-@media (min-width:720px),(min-width:560px) and (max-height:480px){ .sheet.how{max-width:760px} .how-body{display:grid;grid-template-columns:minmax(0,1fr) min(340px,46%);grid-template-rows:auto 1fr;gap:10px 14px} .how-main{display:contents} .how-tabs,.inst-steps{grid-column:1} .how-stage{grid-column:2;grid-row:1/3;height:min(420px,calc(100dvh - 134px))} .how-step{min-height:44px} }
+@media (min-width:720px),(min-width:560px) and (max-height:480px){ .sheet.how{max-width:760px} .how-body{display:grid;grid-template-columns:minmax(0,1fr) min(340px,46%);grid-template-rows:auto 1fr;gap:10px 14px} .how-main{display:contents} .how-top,.inst-steps{grid-column:1} .how-stage{grid-column:2;grid-row:1/3;height:min(420px,calc(100dvh - 134px))} .how-step{min-height:44px} }
 /* a short screen: the phone stays in sight, the lit step scrolls under it (see show) */
 @media (max-width:719px) and (min-height:481px) and (max-height:640px){ .how-stage{position:sticky;top:0;z-index:2} .how-tab{height:28px} .how .sheet-head{padding-block:4px} }
 @media (max-height:480px){ .how-step{min-height:32px;padding-block:2px} .how .sheet-head{padding-block:4px} }
@@ -2165,6 +2173,8 @@ const TR = {
   "Установите тренажёр": ["Install Test Trainer", "ثبّت مدرّب الاختبارات"],
   "На весь экран и без интернета": ["Full screen, works offline", "بملء الشاشة ودون إنترنت"],
   "Своё окно, работает без интернета": ["Its own window, works offline", "نافذة خاصة، ويعمل دون إنترنت"],
+  "Установка": ["Install", "التثبيت"],
+  "Установить на этот компьютер": ["Install on this computer", "التثبيت على هذا الحاسوب"],
   "Установить": ["Install", "تثبيت"],
   "Не сейчас": ["Not now", "ليس الآن"],
   "Тренажёр установлен": ["Test Trainer is installed", "تم تثبيت مدرّب الاختبارات"],
@@ -2218,8 +2228,6 @@ const TR = {
   "Правка": ["Edit", "تحرير"],
   "Новое окно": ["New Window", "نافذة جديدة"],
   "Установить приложение": ["Install the app", "تثبيت التطبيق"],
-  "На экран «Домой» — как обычное приложение": ["To your Home Screen, like a regular app", "على الشاشة الرئيسية كتطبيق عادي"],
-  "Своё окно и значок на компьютере": ["Its own window and icon on your computer", "نافذة وأيقونة خاصة على حاسوبك"],
 };
 // T('Вопрос {0} из {1}', 3, 20) → the phrase in the chosen language, {n} filled in
 function T(s, ...a) {
@@ -3630,10 +3638,11 @@ const howAsk = (title, yes) => `<span class="ip-ask"><b>${title}</b><span class=
 const HOW_ICON = '<img src="icons/icon-180.png" alt="">';
 const howPage = () => `<span class="ip-page"><span class="ip-ph">${I.menu}<span>${T('Тренажёр')}</span></span><span class="ip-l"></span><span class="ip-l" style="width:64%"></span><span class="ip-o" style="--w:58%"></span><span class="ip-o r" style="--w:44%"></span><span class="ip-o" style="--w:66%"></span><span class="ip-o" style="--w:50%"></span></span>`;
 // step 1 is already done when the site is open in the right browser: a tick instead of the number
-const howStep1 = (other, name) => IN_APP ? { t: other } : { t: name, did: true };
+const howStep1 = (other, name, here) => here && IN_APP ? { t: other } : { t: name, did: here };
 // iOS by the browser's own number: iOS 26 and later freeze the system's number in the address line of the browser at 18.6–18.7
 const HOW_IPAD = IOS && !/iPhone|iPod/.test(UA);
 function howIosV() {
+  if (!IOS) return 27;
   const s = /Version\/(\d+)/.exec(UA), o = /OS (\d+)_(\d+)/.exec(UA);
   const v = s ? +s[1] : o ? (+o[1] === 18 && +o[2] >= 6 ? 27 : +o[1]) : 27;
   return v >= 27 ? 27 : v === 26 ? 26 : 18;
@@ -3659,7 +3668,7 @@ const HOW = {
 <span class="ip-form"><span class="ip-fh">${old ? `<span>${T('Отменить')}</span>` : `<i>${I.x}</i>`}<b>${T('На экран «Домой»')}</b><span class="t-ok">${T('Добавить')}</span></span><span class="ip-c"><span class="ip-fr">${HOW_ICON}<span>${name}</span></span></span>${old ? '' : `<span class="ip-c"><span class="ip-fr"><span class="ip-wa">${T('Открыть как веб-приложение')}</span><i class="ip-sw"></i></span></span>`}</span></span>
 <span class="ip-own">${howPage()}</span>`;
     const W = 'win pg', end = [['win pg sh fl fm', 0, 1500, '.t-ok'], ['pg sh fl fm dn', 0, 1700, '.ip-our>i'], ['pg sh fl fm dn ap', 0, 2400]];
-    const steps = [howStep1(T('Откройте сайт в Safari: меню «…» → «Открыть в Safari»'), top && !HOW_IPAD ? T('Откройте тренажёр в браузере') : T('Откройте тренажёр в Safari'))];
+    const steps = [howStep1(T('Откройте сайт в Safari: меню «…» → «Открыть в Safari»'), top && !HOW_IPAD ? T('Откройте тренажёр в браузере') : T('Откройте тренажёр в Safari'), IOS)];
     const frames = [['', 1, 900, '.ip-saf>i'], ['win', 1, 950], [W, 2, 1100, '.t-menu']];
     if (one) steps.push({ t: top ? (HOW_IPAD ? T('Нажмите «Поделиться» {0} вверху справа', howKey('share')) : T('Нажмите «Поделиться» {0} в адресной строке', howKey('share'))) : T('Нажмите «Поделиться» {0} внизу экрана', howKey('share')) });
     else {
@@ -3685,7 +3694,7 @@ const HOW = {
       + `<span class="ip-win">${howPage()}<span class="ip-pill"><b>${name}</b></span><span class="ip-bar"><span class="ip-url"><b>${name}</b></span><span class="ip-b t-menu">${HOW_IC.vdots}</span></span>
 <span class="ip-menu">${howRow('add', T('Новая вкладка'))}${howRow('star', T('Добавить в закладки'))}<span class="ip-sep"></span>${howRow('phone', T('Установить приложение'), 't-add')}${howRow('find', T('Найти на странице'))}${howRow('share', T('Поделиться'))}</span>
 <span class="ip-dim"></span>${howAsk(T('Установить приложение'), T('Установить'))}</span><span class="ip-own">${howPage()}</span>`;
-    const steps = [howStep1(T('Откройте сайт в браузере: меню ⋮ → «Открыть в браузере»'), T('Откройте тренажёр в браузере')),
+    const steps = [howStep1(T('Откройте сайт в браузере: меню ⋮ → «Открыть в браузере»'), T('Откройте тренажёр в браузере'), ANDROID),
       { t: T('Нажмите {0} вверху справа', howKey('vdots')) }, { t: T('Выберите «Установить приложение» или «Добавить на главный экран»') }, { t: T('Нажмите «Установить» — готово') }];
     const frames = [['', 1, 900, '.ip-saf>i'], ['win', 1, 950], ['win pg', 2, 1100, '.t-menu'], ['win pg mn', 3, 1500, '.t-add'],
       ['win pg fm', 4, 1500, '.t-ok'], ['pg fm dn', 4, 1700, '.ip-our>i'], ['pg fm dn ap', 4, 2400]];
@@ -3698,21 +3707,24 @@ const HOW = {
 <span class="ip-win"><span class="mc-top">${dots}<b class="mc-url">${name}</b></span>${howPage()}<span class="ip-pill"><b>${name}</b></span><span class="ip-dim"></span>${howAsk(T('Добавить в Dock'), T('Добавить'))}</span>
 <span class="ip-own"><span class="mc-top">${dots}<b>${T('Тренажёр')}</b></span>${howPage()}</span>
 <span class="mc-bar"><b class="mc-a">Safari</b><span class="mc-file"><b class="t-file">${T('Файл')}</b><span class="ip-menu">${howRow('tabs', T('Новое окно'))}${howRow('add', T('Новая вкладка'))}<span class="ip-sep"></span>${howRow('share', T('Поделиться'))}${howRow('dock', T('Добавить в Dock…'), 't-add')}<span class="ip-sep"></span>${howRow('print', T('Напечатать'))}</span></span><b>${T('Правка')}</b></span>`;
-    const steps = [{ t: T('Откройте тренажёр в Safari'), did: true }, { t: T('Откройте меню «Файл» вверху экрана') }, { t: T('Выберите «Добавить в Dock»') }, { t: T('Нажмите «Добавить» — готово') }];
+    const steps = [{ t: T('Откройте тренажёр в Safari'), did: MAC_SAFARI }, { t: T('Откройте меню «Файл» вверху экрана') }, { t: T('Выберите «Добавить в Dock»') }, { t: T('Нажмите «Добавить» — готово') }];
     const frames = [['', 1, 900, '.mc-saf'], ['win', 1, 950], ['win pg', 2, 1100, '.t-file'], ['win pg mn', 3, 1500, '.t-add'],
       ['win pg fm', 4, 1500, '.t-ok'], ['pg fm dn', 4, 1700, '.mc-our'], ['pg fm dn ap', 4, 2400]];
     return { cls: 'mac', html, steps, frames };
   }
 };
 function instHow() {
-  const mode = IOS ? 'ios' : ANDROID ? 'android' : 'mac';
-  let v = mode === 'ios' ? howIosV() : 0, film = null, on = true, i = 0, timers = [];
+  // a phone shows its own way; a computer — any device, by tabs
+  const devs = IOS || ANDROID ? null : [['ios', 'iPhone'], ['android', 'Android'], ...(/Macintosh/.test(UA) ? [['mac', 'Mac']] : [])];
+  let mode = IOS ? 'ios' : ANDROID ? 'android' : MAC_SAFARI ? 'mac' : 'ios', v = howIosV(), film = null, on = true, i = 0, timers = [];
   const html = `<div class="sheet-head"><button type="button" class="mt-x" data-s="close" aria-label="${T('Закрыть')}">${I.x}</button><div class="mt-htitle">${T('Как установить')}</div><span></span></div><div class="how-body"></div>`;
   const sh = openSheet({
     cls: 'how', html, onClose: () => stop(),
     onClick: (act, el, e, close) => {
       if (act === 'close') close();
       else if (act === 'v') { v = +el.dataset.v; on = true; fill(); }
+      else if (act === 'dev') { mode = el.dataset.v; on = true; fill(); }
+      else if (act === 'ask') { close(); instGo(); } // the browser's own window, still within the tap
       else if (act === 'step') { on = true; const n = +el.dataset.i; show(film.frames.findIndex(f => f[1] === n)); }
       else if (act === 'pp') { on = !on; show(i); }
     }
@@ -3722,7 +3734,9 @@ function instHow() {
   function stop() { timers.forEach(clearTimeout); timers = []; }
   function fill() {
     film = HOW[mode](v);
-    $('.how-body').innerHTML = `${film.tabs ? `<div class="how-tabs">${film.tabs.map(([n, t]) => `<button type="button" class="how-tab${film.cls.split(' ')[0] === 'v' + n ? ' on' : ''}" data-s="v" data-v="${n}" aria-pressed="${film.cls.split(' ')[0] === 'v' + n}">${t}</button>`).join('')}</div>` : ''}<div class="how-main"><div class="how-stage"><div class="ip" aria-hidden="true"><div class="ip-scr">${film.html}</div><span class="ip-isl"></span></div><div class="ip-tap" aria-hidden="true"><i></i></div><button type="button" class="how-pp" data-s="pp">${I.play}</button></div>
+    const tabs = (act, list, cur) => list ? `<div class="how-tabs">${list.map(([n, t]) => `<button type="button" class="how-tab${n === cur ? ' on' : ''}" data-s="${act}" data-v="${n}" aria-pressed="${n === cur}">${t}</button>`).join('')}</div>` : '';
+    const ask = instAsk ? `<button type="button" class="how-ask" data-s="ask">${IOS || ANDROID ? T('Установить') : T('Установить на этот компьютер')}</button>` : '';
+    $('.how-body').innerHTML = `<div class="how-top">${ask}${tabs('dev', devs, mode)}${tabs('v', film.tabs, +film.cls.slice(1, 3))}</div><div class="how-main"><div class="how-stage"><div class="ip" aria-hidden="true"><div class="ip-scr">${film.html}</div><span class="ip-isl"></span></div><div class="ip-tap" aria-hidden="true"><i></i></div><button type="button" class="how-pp" data-s="pp">${I.play}</button></div>
 <ol class="inst-steps">${film.steps.map((x, n) => `<li><button type="button" class="how-step${x.did ? ' did' : ''}" data-s="step" data-i="${n + 1}"><span class="inst-n">${x.did ? I.check : n + 1}</span><span>${x.t}</span></button></li>`).join('')}</ol></div>`;
     show(0);
   }
@@ -4086,8 +4100,8 @@ function menuSettingsHTML() {
   const pct = Math.round(S.fontScale * 100);
   return `<section class="msec m-set${settingsOpen ? ' open' : ''}"><button type="button" class="mrow set-toggle" data-act="m-settings" aria-expanded="${settingsOpen}" aria-controls="setBody"><span class="mico">${I.gear}</span><span class="mtxt">${T('Настройки')}</span><span class="go">${I.chevD}</span></button>
 <div class="set-body" id="setBody"><div class="set-inner"><div class="mgroup">
-${accountRowHTML()}${isAdmin() ? `<a class="mrow" href="admin.html"><span class="mtxt">${T('Админка')}<small>${T('Онлайн и файлы курсов')}</small></span><span class="go">${I.chevR}</span></a>` : ''}<button type="button" class="mrow" data-act="m-fac"><span class="mtxt">${T('Факультет')}<small>${esc(curFac().name)}</small></span><span class="go">${I.chevR}</span></button><button type="button" class="mrow" data-act="m-lang"><span class="mtxt">${T('Язык')}<small lang="${LANG}">${langOf(LANG).name}</small></span><span class="go">${I.chevR}</span></button><button type="button" class="mrow" data-act="m-theme"><span class="mtxt">${T('Тема')}<small>${T(THEME_OPT[THEME].name)}</small></span><span class="go">${I.chevR}</span></button>
-${instMode() ? `<button type="button" class="mrow" data-act="m-install"><span class="mtxt">${T('Установить приложение')}<small>${IOS || ANDROID ? T('На экран «Домой» — как обычное приложение') : T('Своё окно и значок на компьютере')}</small></span><span class="go">${I.chevR}</span></button>` : ''}<button type="button" class="mrow" data-act="m-tour"><span class="mtxt">${T('Подсказки')}<small>${T('Показать подсказки ещё раз')}</small></span><span class="go">${I.chevR}</span></button>
+${installed() ? '' : `<button type="button" class="set-inst" data-act="m-install">${HOW_IC.phone}${T('Установка')}</button>`}${accountRowHTML()}${isAdmin() ? `<a class="mrow" href="admin.html"><span class="mtxt">${T('Админка')}<small>${T('Онлайн и файлы курсов')}</small></span><span class="go">${I.chevR}</span></a>` : ''}<button type="button" class="mrow" data-act="m-fac"><span class="mtxt">${T('Факультет')}<small>${esc(curFac().name)}</small></span><span class="go">${I.chevR}</span></button><button type="button" class="mrow" data-act="m-lang"><span class="mtxt">${T('Язык')}<small lang="${LANG}">${langOf(LANG).name}</small></span><span class="go">${I.chevR}</span></button><button type="button" class="mrow" data-act="m-theme"><span class="mtxt">${T('Тема')}<small>${T(THEME_OPT[THEME].name)}</small></span><span class="go">${I.chevR}</span></button>
+<button type="button" class="mrow" data-act="m-tour"><span class="mtxt">${T('Подсказки')}<small>${T('Показать подсказки ещё раз')}</small></span><span class="go">${I.chevR}</span></button>
 <div class="mrow static"><span class="mtxt">${T('Автопереход')}<small>${T('После верного ответа — следующий вопрос')}</small></span><button type="button" class="switch" role="switch" aria-checked="${S.autoAdvance}" data-act="toggle-auto" aria-label="${T('Автопереход')}"><span></span></button></div>
 <div class="fs-block"><div class="fs-head"><span>${T('Размер текста')}</span><span class="fs-val"><span id="fontPct">${pct}%</span>${pct !== 100 ? T('<button type="button" class="mlink" data-act="m-font-reset">Сбросить</button>') : ''}</span></div><div class="fs-row"><button type="button" class="sq-btn a-sm" data-act="m-font-dec" aria-label="${T('Мельче')}"${S.fontScale <= 0.5 ? ' disabled' : ''}>A</button><input type="range" id="fontRange" min="50" max="160" step="5" value="${pct}" aria-label="${T('Масштаб текста вопросов')}"><button type="button" class="sq-btn a-lg" data-act="m-font-inc" aria-label="${T('Крупнее')}"${S.fontScale >= 1.6 ? ' disabled' : ''}>A</button></div></div>
 </div></div></div></section>`;
@@ -4971,7 +4985,7 @@ const ACT = {
     el.setAttribute('aria-expanded', String(settingsOpen));
     if (settingsOpen) setTimeout(() => sec.scrollIntoView({ block: 'nearest', behavior: RM.matches ? 'auto' : 'smooth' }), 120);
   },
-  'm-install': () => { const was = drawerOpen; closeDrawer(); setTimeout(instGo, was ? 300 : 0); }, // still within the tap: Chrome's window may open
+  'm-install': () => { const was = drawerOpen; closeDrawer(); setTimeout(() => { instHide(); instWrite({ ...instRead(), until: Date.now() + 3 * 864e5 }); instHow(); }, was ? 300 : 0); },
   'm-tour': () => {
     const wasOpen = drawerOpen;
     if (TOURS.intro.when()) { closeDrawer(); return setTimeout(() => startTour('intro'), wasOpen ? 300 : 0); } // no files yet: how to load one

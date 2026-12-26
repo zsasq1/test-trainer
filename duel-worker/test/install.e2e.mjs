@@ -80,7 +80,7 @@ async function still(p, i, q) {
   await p.click(`.how-step[data-i="${i}"]`); await p.click('.how-pp'); await p.waitForTimeout(650);
   return p.evaluate(q => { const e = document.querySelector('.ip ' + q).getBoundingClientRect(), s = document.querySelector('.how-stage').getBoundingClientRect(); return { x: (e.left + e.width / 2 - s.left) / s.width, y: (e.top + e.height / 2 - s.top) / s.height, top: e.top - s.top, bottom: s.bottom - e.bottom, in: e.top >= s.top && e.bottom <= s.bottom && e.left >= s.left && e.right <= s.right }; }, q);
 }
-// ☰ → Настройки → «Установить приложение»: не ждать плашку 5 секунд
+// ☰ → Настройки → «Установка»: не ждать плашку 5 секунд
 async function openHow(p) {
   await settings(p);
   await p.click('[data-act="m-install"]');
@@ -183,7 +183,8 @@ scenario('iPhone, Safari 18: плашка → анимация', async t => {
   await p.reload(); await p.waitForSelector('#content .q'); await p.waitForTimeout(WAIT);
   t.ok(!(await card(p)), 'после перезагрузки не появляется');
   await settings(p);
-  t.ok(await p.$('[data-act="m-install"]').then(Boolean), 'в настройках есть «Установить приложение»');
+  const btn = await p.$eval('[data-act="m-install"]', e => { const c = document.createElement('i'); c.style.color = 'var(--go)'; document.body.append(c); const go = getComputedStyle(c).color; c.remove(); const r = e.getBoundingClientRect(); return { t: e.textContent.trim(), green: getComputedStyle(e).backgroundColor === go, first: e === e.parentElement.firstElementChild, h: r.height, wide: r.width > innerWidth * .6 }; });
+  t.ok(btn.t === 'Установка' && btn.green && btn.first && btn.h >= 44 && btn.wide, 'в настройках первой стоит зелёная кнопка «Установка»: ' + JSON.stringify(btn));
   await p.click('[data-act="m-install"]');
   await p.waitForSelector('.sheet.how .inst-steps', { timeout: 3000 });
   t.ok(true, '…и открывает ту же анимацию');
@@ -306,7 +307,7 @@ scenario('Уже установлено', async t => {
   await p.waitForTimeout(WAIT);
   t.ok(!(await card(p)), 'в установленном приложении плашки нет');
   await settings(p);
-  t.ok(!(await p.$('[data-act="m-install"]')), 'и в настройках нет «Установить приложение»');
+  t.ok(!(await p.$('[data-act="m-install"]')), 'и в настройках нет кнопки «Установка»');
 });
 
 scenario('iPhone: Telegram', async t => {
@@ -381,7 +382,8 @@ for (const [title, name, opt, ua, pre] of [['Android без окна устан�
   await openHow(p);
   const s = await steps(p);
   t.log(say(s));
-  t.ok(s.length === 4 && !(await p.$('.how-tab')), '4 шага, без вкладок iOS');
+  const tabs = await p.$$eval('.how-tab', b => b.map(x => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
+  t.ok(s.length === 4 && tabs === (name === 'mac' ? 'iPhone Android Mac*' : ''), '4 шага, вкладки устройств — только на компьютере: ' + (tabs || 'нет'));
   await checkFit(t, p, opt.viewport.width + '×' + opt.viewport.height);
   await loop(p, 'dn');
   const f = await film(p), k = f.scenes.map(x => x.k), end = k.findIndex(x => / ?dn/.test(x));
@@ -400,6 +402,28 @@ scenario('Компьютер, Chrome', async t => {
   await d.waitForSelector('.inst.show', { timeout: WAIT });
   t.ok(/Своё окно/.test(await d.$eval('.inst', e => e.textContent)), 'предложил — плашка «Своё окно, работает без интернета»');
   await d.waitForTimeout(400); await shot(d, 'install-8-desktop');
+  await openHow(d);
+  t.ok(await d.$eval('.how-ask', e => e.textContent) === 'Установить на этот компьютер', 'в окне «Установка» — ещё и кнопка «Установить на этот компьютер»');
+  await d.waitForTimeout(400); await shot(d, 'install-9-ask');
+  await d.click('.how-ask'); await d.waitForTimeout(500);
+  t.ok(await d.evaluate(() => window.__prompted) === 1 && !(await d.$('.sheet.how')), '…она открывает окно самого Chrome');
+});
+
+scenario('Компьютер: «Установка» в настройках', async t => {
+  const d = await visit(t, DESK, UA.macChrome, { ...OLD, lang: 'en' });
+  await openHow(d);
+  const now = () => d.evaluate(() => ({ tabs: [...document.querySelectorAll('.how-tabs')].map(r => [...r.children].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' ')).join(' / '), ip: document.querySelector('.ip').className.split(' ')[1], n: document.querySelectorAll('.how-step').length, did: document.querySelectorAll('.how-step.did').length, ask: !!document.querySelector('.how-ask') }));
+  const a = await now();
+  t.ok(a.tabs === 'iPhone* Android Mac / iOS 18 or older iOS 26 iOS 27*' && a.ip === 'v27' && a.n === 6 && !a.did && !a.ask, 'есть и там, где браузер сам не ставит; открыт iPhone, первый шаг не отмечен: ' + JSON.stringify(a));
+  await d.click('.how-tab[data-v="android"]'); const b = await now();
+  t.ok(b.ip === 'and' && b.n === 4 && b.tabs === 'iPhone Android* Mac', 'вкладка Android — своя анимация');
+  await d.click('.how-tab[data-v="mac"]'); const m = await now();
+  t.ok(m.ip === 'mac' && m.n === 4 && m.tabs === 'iPhone Android Mac*', 'вкладка Mac — своя');
+  await d.click('.how-tab[data-v="ios"]'); await d.click('.how-tab[data-v="18"]'); const o = await now();
+  t.ok(o.ip === 'v18' && o.n === 4, 'назад на iPhone, iOS 18');
+  await checkFit(t, d, '1280×820');
+  t.ok(!(await d.evaluate(() => [...window.__trMiss].length)), 'всё переведено' + (await d.evaluate(() => [...window.__trMiss].join(' | '))));
+  await shot(d, 'install-10-computer');
 });
 
 scenario('По-арабски', async t => {
