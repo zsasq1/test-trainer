@@ -114,13 +114,13 @@ const record = p => p.evaluate(() => {
     }
   }).observe(sheet, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true, childList: true });
 });
-const film = p => p.evaluate(() => ({ scenes: window.__film.scenes, hits: window.__film.hits, ring: [...window.__film.ring], host: [...new Set([...document.querySelectorAll('.ip-pill b,.ip-url b,.mc-url,.ip em')].map(e => e.textContent.replace('https://', '')))].join(' ') }));
+const film = p => p.evaluate(() => ({ scenes: window.__film.scenes, hits: window.__film.hits, ring: [...window.__film.ring], host: [...new Set([...document.querySelectorAll('.ip-pill b,.ip-url b,.mc-url')].map(e => e.textContent))].join(' '), text: document.querySelector('.ip').textContent }));
 // ждёт, пока анимация дойдёт до сцены с классом c, а потом начнётся сначала
 const loop = (p, c = 'ap') => p.waitForFunction(c => { const s = window.__film.scenes, i = s.findIndex(x => x.k.split(' ').includes(c)); return i > 0 && s.slice(i).some(x => !x.k); }, c, { timeout: 45000, polling: 200 });
 const NEW = ['', 'win', 'win pg', 'win pg mn', 'win pg sh', 'win pg sh fl', 'win pg sh fl fm', 'pg sh fl fm dn', 'pg sh fl fm dn ap', ''];
 const NO_MENU = NEW.filter(k => k !== 'win pg mn');
 function checkFilm(t, f, scenes, stepNos, taps) {
-  t.ok(f.host === 'zsasq1.github.io', 'в адресной строке — имя сайта, а не цифры: ' + f.host);
+  t.ok(f.host === 'Тренажёр' && !/github|127\.0|localhost|https?:/.test(f.text), 'в адресной строке — «Тренажёр», домена нет нигде: ' + f.host);
   const n = scenes.length;
   t.ok(JSON.stringify(f.scenes.slice(0, n).map(s => s.k)) === JSON.stringify(scenes), 'сцены по порядку до открытого приложения и снова сначала' + (JSON.stringify(f.scenes.slice(0, n).map(s => s.k)) === JSON.stringify(scenes) ? '' : ': ' + JSON.stringify(f.scenes.map(s => s.k))));
   const got = f.scenes.slice(0, n).map(s => s.step).join(' ');
