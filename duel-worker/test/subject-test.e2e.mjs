@@ -127,6 +127,41 @@ try {
   await s2.click('.tc-own');
   await s2.waitForSelector('.sheet .mt-sec', { timeout: 4000 });
   ok(await s2.waitForSelector('.tc-sheet', { state: 'detached', timeout: 3000 }).then(() => true, () => false), '«Сделать самому» открывает обычный конструктор теста, выбор закрывается');
+
+  console.log('\n   Свой тест: до 100 вопросов');
+  const mt = () => s2.evaluate(() => ({
+    sizes: [...document.querySelectorAll('.mt-sizes .mt-size')].map(b => b.dataset.n + (b.classList.contains('on') ? '*' : '') + (b.disabled ? '-' : '')).join(' '), all: +document.querySelector('.mt-sizes [data-n=all] small').textContent,
+    own: document.querySelector('[data-num=tot]').value, ownOn: document.querySelector('.mt-own').classList.contains('on'), kinds: [...document.querySelectorAll('[data-num=cnt]')].map(i => +i.value), sum: parseInt(document.querySelector('#mtSum').textContent, 10) || 0, go: !document.querySelector('#mtStart').disabled }));
+  const total = k => k.reduce((a, n) => a + n, 0), tot = '[data-num=tot]';
+  const openOwn = async () => { await makeTest(s2); await s2.click('.tc-own'); await s2.waitForSelector('.mt-own'); await s2.waitForTimeout(350); };
+  const start = async n => { await s2.click('#mtStart'); await s2.waitForSelector('.sheet.mt', { state: 'detached' }); await s2.waitForFunction(n => ((JSON.parse(localStorage.getItem('TestTrainer.web.v1')) || {}).test || { ids: [] }).ids.length === n, n, { timeout: 4000 }).catch(() => {}); return (await testIds(s2)).ids; };
+  let m = await mt();
+  ok(m.sizes === '10 20* 30 50 100 all' && m.own === '20' && m.all > 100, 'кнопки 10, 20, 30, 50, 100 и «Все»; в «Своём числе» — то же, что выбрано');
+  await s2.click('.mt-size[data-n="100"]'); m = await mt();
+  ok(m.sum === 100 && total(m.kinds) === 100 && m.own === '100' && await s2.isDisabled('[data-s="tot+"]'), '«100» — ровно 100 вопросов, разложены по видам: ' + m.kinds.join(' + '));
+  await shot(s2, 'subject-100');
+  let ids = await start(100);
+  ok(ids.length === 100 && new Set(ids).size === 100, 'тест начался: 100 разных вопросов');
+  ok(/из 100/.test(await s2.textContent('.topbar')), 'вверху «Вопрос №1 из 100»');
+  await openOwn(); m = await mt();
+  ok(m.sizes === '10 20 30 50 100* all', 'в следующий раз выбрано то же — 100');
+  await s2.fill(tot, '45'); m = await mt();
+  ok(m.sum === 45 && total(m.kinds) === 45 && m.ownOn && !m.sizes.includes('*'), 'своё число 45 — сразу разложено по видам: ' + m.kinds.join(' + '));
+  await s2.fill(tot, '250'); m = await mt();
+  ok(m.own === '100' && m.sum === 100, 'больше 100 вписать нельзя: 250 → 100');
+  await s2.fill(tot, '73'); await s2.fill(tot, ''); const none = (await mt()).go; await s2.locator(tot).blur(); m = await mt();
+  ok(!none && m.own === '100' && m.sum === 100 && m.go, 'пустое поле: начать нельзя, а после ухода с него — прежнее число');
+  await s2.click('[data-s="tot-"]'); await s2.click('[data-s="tot-"]'); m = await mt();
+  ok(m.own === '98' && m.sum === 98, '«−» убирает по одному: 98');
+  await s2.click('.mt-size[data-n="100"]');
+  const two = async () => { for (const c of ['multiple', 'single']) await s2.click(`.mt-pick[data-cat="${c}"]`); return mt(); };
+  const cut = await two(); m = await two();
+  ok(cut.all < 100 && cut.sum === cut.all && / 100- all\*$/.test(cut.sizes) && m.sizes === '10 20 30 50 100* all' && m.sum === 100, `сняли два вида — осталось ${cut.sum}, вернули — снова 100, а не «Все»`);
+  await s2.click('.mt-size[data-n="all"]'); m = await mt();
+  ok(m.sum === m.all, 'есть и «Все»: ' + m.all);
+  await s2.click('[data-s="tot-"]'); ok((await mt()).own === '100', '…«−» оттуда ведёт к 100');
+  await s2.fill(tot, '7'); ids = await start(7);
+  ok(ids.length === 7, 'тест на 7 вопросов');
   for (const p of [s1, s2]) { const m = await p.evaluate(() => [...window.__trMiss]); ok(!m.length, 'все строки переведены' + (m.length ? ': ' + JSON.stringify(m) : '')); }
   await s1.ctx.close(); await s2.ctx.close();
 

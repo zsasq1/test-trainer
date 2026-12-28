@@ -520,10 +520,11 @@ textarea.f-in{resize:vertical;min-height:84px}
 .sheet.mt .sheet-body{gap:8px;padding-block:10px calc(16px + env(safe-area-inset-bottom,0px))}
 .mt-body{gap:22px;padding-bottom:20px}
 .mt-sec{display:flex;flex-direction:column;gap:10px}
+.mt-sec+.mt-sec{margin-top:10px}
 .mt-h{display:flex;align-items:flex-start;gap:10px;font-size:17px;font-weight:700;line-height:1.25;padding:0 2px}
 .mt-h small{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--muted);overflow-wrap:anywhere}
 .mt-n{width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--text);color:var(--surface);font-size:13px;font-weight:700;margin-top:-1px}
-.mt-sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.mt-sizes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .mt-size{min-width:0;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:5px;background:var(--surface);border:1px solid var(--line);transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s var(--ease-out)}
 .mt-size b{font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .mt-size small{font-size:11.5px;font-weight:600;color:var(--muted)}
@@ -531,10 +532,12 @@ textarea.f-in{resize:vertical;min-height:84px}
 .mt-size.on small{color:inherit;opacity:.85}
 .mt-size:active:not(:disabled){transform:scale(.96)}
 .mt-size:disabled{opacity:.35}
+.mt-own{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;padding-block:7px;padding-inline:12px 10px;border-radius:5px;background:var(--surface);border:1px solid var(--line);transition:border-color .15s ease}
+.mt-own.on{border-color:var(--btn-on-line)}
 .mt-list{display:flex;flex-direction:column;border-radius:5px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
-.mt-row{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 0;min-height:62px}
+.mt-row{display:flex;align-items:center;gap:8px;padding-block:6px;padding-inline:0 10px;min-height:62px}
 .mt-row+.mt-row{border-top:1px solid var(--line)}
-.mt-pick{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:11px;padding:6px 0 6px 12px;text-align:start}
+.mt-pick{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:11px;padding-block:6px;padding-inline:12px 0;text-align:start}
 .mt-box{width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;border:2px solid var(--line);color:transparent;font-size:15px;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
 .mt-row.on .mt-box{background:var(--accent-btn);border-color:transparent;color:var(--on-accent)}
 .mt-name{min-width:0;font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
@@ -562,7 +565,7 @@ textarea.f-in{resize:vertical;min-height:84px}
 .mt-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mt-modes .mt-mode{height:58px;padding:0 8px;text-align:center}
 .mt-modes .mt-mode b{font-size:16px;font-variant-numeric:normal}
-@media (max-width:360px){.mt-av{display:none}.mt-sizes{gap:6px}.mt-size b{font-size:18px}.mt-num .sq-btn{width:34px}.mt-num .num-in{width:40px}.mt-row{gap:6px}.mt-pick{gap:9px;padding-left:10px}}
+@media (max-width:360px){.mt-av{display:none}.mt-sizes{gap:4px}.mt-size b{font-size:16px}.mt-size small{font-size:10.5px}.mt-num .sq-btn{width:34px}.mt-num .num-in{width:40px}.mt-row{gap:6px}.mt-pick{gap:9px;padding-inline-start:10px}}
 /* ---------- ready test or one's own: the admin's test as a card; «Пройти тест» big and green, «Сделать самому» small and gray ---------- */
 .sheet.tc-sheet{display:flex;flex-direction:column;overflow:hidden;padding:0}
 .sheet.tc-sheet .sheet-head{padding-block:6px;gap:6px}
@@ -1241,10 +1244,11 @@ a.tg-btn{text-decoration:none}
 .mt-h{font-size:16px}
 .mt-n{background:var(--accent)}
 .mt-size{border-radius:4px;background:var(--btn);border:1px solid var(--line);box-shadow:var(--btn-shadow)}
-.mt-size b{font-size:19px;color:var(--accent)}
+.mt-size b{color:var(--accent)}
+@media (min-width:361px){.mt-size b{font-size:18px}}
 .mt-size.on{background:var(--btn-on);border-color:var(--btn-on-line);color:#fff}
 .mt-size.on b{color:#fff}
-.mt-list,.mt-arow,.mt-now,.exist,.f-card{border-radius:5px;background:var(--field);border-color:var(--line)}
+.mt-list,.mt-own,.mt-arow,.mt-now,.exist,.f-card{border-radius:5px;background:var(--field);border-color:var(--line)}
 .mt-row+.mt-row{border-top-color:var(--line-soft)}
 .mt-box{width:20px;height:20px;border-radius:2px;border:1.5px solid var(--radio);background:var(--field);font-size:14px}
 .mt-row.on .mt-box{background:var(--field);border-color:var(--radio);color:var(--radio)}
@@ -1827,6 +1831,8 @@ const TR = {
   "Самые частые вопросы из настоящего теста": ["The most frequent questions of the real test", "الأسئلة الأكثر تكرارًا في الاختبار الحقيقي"],
   "Сколько вопросов": ["How many questions", "عدد الأسئلة"],
   "вопр.": ["q.", "سؤال"],
+  "Своё число": ["Your own number", "عدد من اختيارك"],
+  "от 1 до {0}": ["from 1 to {0}", "من 1 إلى {0}"],
   "Все": ["All", "الكل"],
   "Какие вопросы?": ["Which questions?", "أي الأسئلة؟"],
   "Снимите галочку, если такие не нужны": ["Untick the ones you don't need", "أزل العلامة عمّا لا تحتاجه"],
@@ -4656,7 +4662,7 @@ async function openSetActions(id) {
 /* ---------- make test ---------- */
 // Three plain steps: how many questions → which kinds → points (optional). It opens ready to start:
 // 20 questions mixed from every kind, 1 point each, as the person set it up last time.
-const MT_SIZES = [10, 20, 30, 50];
+const MT_SIZES = [10, 20, 30, 50, 100], MT_MAX = 100; // «Своё число» — any from 1 to MT_MAX
 const MT_HINT = {
   multiple: 'выбрать все верные', single: 'выбрать один верный', dropdown: 'выбрать ответ из списка',
   sortable: 'расставить по порядку', text: 'вписать ответ самому', caseStudy: 'задача с несколькими вопросами'
@@ -4668,14 +4674,14 @@ function openMakeTest() {
   if (!kinds.length) return toast(T('В этом файле нет вопросов'));
   const last = S.mtLast && typeof S.mtLast === 'object' ? S.mtLast : {};
   // freq: «Самые частые» — только если в файле есть частота; по умолчанию включено, дальше — как выбрали в прошлый раз
-  const st = { size: 20, on: {}, counts: {}, points: {}, order: kinds.slice(), more: false, freq: bank.freq && last.freq !== false };
+  const st = { size: 20, want: 0, on: {}, counts: {}, points: {}, order: kinds.slice(), more: false, freq: bank.freq && last.freq !== false };
   if (Array.isArray(last.order)) st.order = last.order.filter(c => kinds.includes(c)).concat(kinds.filter(c => !last.order.includes(c)));
   kinds.forEach(c => {
     st.on[c] = !(Array.isArray(last.off) && last.off.includes(c));
     st.points[c] = last.points && last.points[c] >= 0 && last.points[c] <= 100 ? last.points[c] | 0 : 1;
   });
   if (!kinds.some(c => st.on[c])) kinds.forEach(c => { st.on[c] = true; });
-  if (last.size === 'all' || MT_SIZES.includes(last.size)) st.size = last.size;
+  if (last.size === 'all' || (Number.isInteger(last.size) && last.size >= 1 && last.size <= MT_MAX)) st.size = last.size;
   else if (last.size === null && last.counts) { st.size = null; kinds.forEach(c => { st.counts[c] = st.on[c] ? clamp(last.counts[c] | 0, 0, avail(c)) : 0; }); }
   const picked = () => st.order.filter(c => st.on[c]);
   const room = () => picked().reduce((a, c) => a + avail(c), 0);
@@ -4699,13 +4705,17 @@ function openMakeTest() {
       pool = pool.filter(c => st.counts[c] < avail(c));
     }
   }
-  // sizes bigger than what the chosen kinds have can't be picked
-  function fitSize() { if (typeof st.size === 'number' && st.size > room()) st.size = 'all'; }
+  // sizes bigger than what the chosen kinds have can't be picked; the wanted one comes back when there are enough questions again
+  function fitSize() {
+    if (typeof st.size === 'number' && st.size > room()) { st.want = st.size; st.size = 'all'; }
+    else if (st.size === 'all' && st.want && st.want <= room()) { st.size = st.want; st.want = 0; }
+  }
+  const most = () => Math.min(MT_MAX, room());
   fitSize(); spread();
   const qw = n => n + ' ' + plural(n, 'вопрос', 'вопроса', 'вопросов');
   const ptsText = () => { const p = picked().map(c => st.points[c]); return p.every(x => x === p[0]) ? T('За каждый верный ответ — {0}.', bw(p[0])) : T('За разные вопросы — разные баллы.'); };
   const bw = n => n + ' ' + plural(n, 'балл', 'балла', 'баллов');
-  const num = (kind, c, v, max, label) => `<span class="mt-num"><button type="button" class="sq-btn" data-s="${kind}-" data-cat="${c}" aria-label="${T('{0}: меньше', label)}"${v <= 0 ? ' disabled' : ''}>${I.minus}</button><input class="num-in" data-num="${kind}" data-cat="${c}" inputmode="numeric" pattern="[0-9]*" value="${v}" aria-label="${label}"><button type="button" class="sq-btn" data-s="${kind}+" data-cat="${c}" aria-label="${T('{0}: больше', label)}"${v >= max ? ' disabled' : ''}>${I.plus}</button></span>`;
+  const num = (kind, c, v, max, label, min = 0) => `<span class="mt-num"><button type="button" class="sq-btn" data-s="${kind}-" data-cat="${c}" aria-label="${T('{0}: меньше', label)}"${v <= min ? ' disabled' : ''}>${I.minus}</button><input class="num-in" data-num="${kind}" data-cat="${c}" inputmode="numeric" pattern="[0-9]*" value="${v}" aria-label="${label}"><button type="button" class="sq-btn" data-s="${kind}+" data-cat="${c}" aria-label="${T('{0}: больше', label)}"${v >= max ? ' disabled' : ''}>${I.plus}</button></span>`;
   const head = (n, t, sub = '') => `<div class="mt-h"><span class="mt-n">${n}</span><span>${t}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
   const bodyHTML = () => {
     const k = picked(), max = room();
@@ -4722,7 +4732,8 @@ function openMakeTest() {
     }
     h += `<div class="mt-sizes" role="radiogroup" aria-label="${T('Сколько вопросов')}">`;
     for (const n of MT_SIZES) h += `<button type="button" class="mt-size${st.size === n ? ' on' : ''}" data-s="size" data-n="${n}" role="radio" aria-checked="${st.size === n}"${n > max ? ' disabled' : ''}><b>${n}</b><small>${T('вопр.')}</small></button>`;
-    h += `<button type="button" class="mt-size${st.size === 'all' ? ' on' : ''}" data-s="size" data-n="all" role="radio" aria-checked="${st.size === 'all'}"><b>${T('Все')}</b><small>${max}</small></button></div></section>`;
+    h += `<button type="button" class="mt-size${st.size === 'all' ? ' on' : ''}" data-s="size" data-n="all" role="radio" aria-checked="${st.size === 'all'}"><b>${T('Все')}</b><small>${max}</small></button></div>`;
+    h += `<div class="mt-own"><span class="mt-name">${T('Своё число')}<small>${T('от 1 до {0}', most())}</small></span>${num('tot', '', totals()[0], most(), T('Сколько вопросов'), 1)}</div></section>`;
     // 2. which kinds
     h += `<section class="mt-sec">${head(2, T('Какие вопросы?'), kinds.length > 1 ? T('Снимите галочку, если такие не нужны') : '')}<div class="mt-list">`;
     for (const c of kinds) {
@@ -4754,12 +4765,13 @@ function openMakeTest() {
       if (id === 'start') {
         const [q] = totals();
         if (!q) return;
-        S.mtLast = { size: st.size, off: kinds.filter(x => !st.on[x]), counts: { ...st.counts }, points: { ...st.points }, order: st.order.slice() };
+        S.mtLast = { size: st.want || st.size, off: kinds.filter(x => !st.on[x]), counts: { ...st.counts }, points: { ...st.points }, order: st.order.slice() };
         if (bank.freq) S.mtLast.freq = st.freq; // в файле без частоты выбор не трогаем
         if (startTest(picked().map(cat => (st.freq ? { cat, count: st.counts[cat], points: st.points[cat], freq: true } : { cat, count: st.counts[cat], points: st.points[cat] })))) { close(); closeDrawer(); renderAll(); toast(T('Тест начат: {0}', qw(currentItems().length))); }
         return;
       }
-      if (id === 'size') { st.size = el.dataset.n === 'all' ? 'all' : +el.dataset.n; spread(); }
+      if (id === 'size') { st.size = el.dataset.n === 'all' ? 'all' : +el.dataset.n; st.want = 0; spread(); }
+      if (id === 'tot-' || id === 'tot+') { st.size = clamp(totals()[0] + (id === 'tot+' ? 1 : -1), 1, most()); st.want = 0; spread(); }
       if (id === 'mode') st.freq = el.dataset.m === 'freq';
       if (id === 'pick') {
         if (st.on[c] && picked().length === 1) return toast(T('Нужен хотя бы один вид вопросов'));
@@ -4767,7 +4779,7 @@ function openMakeTest() {
         if (st.size === null) st.counts[c] = st.on[c] ? Math.min(avail(c), 5) : 0;
         fitSize(); spread();
       }
-      if (id === 'cnt-' || id === 'cnt+') { st.size = null; st.counts[c] = clamp(st.counts[c] + (id === 'cnt+' ? 1 : -1), 0, avail(c)); }
+      if (id === 'cnt-' || id === 'cnt+') { st.size = null; st.want = 0; st.counts[c] = clamp(st.counts[c] + (id === 'cnt+' ? 1 : -1), 0, avail(c)); }
       if (id === 'pts-' || id === 'pts+') st.points[c] = clamp(st.points[c] + (id === 'pts+' ? 1 : -1), 0, 100);
       if (id === 'more') st.more = !st.more;
       if (id === 'up' || id === 'down') {
@@ -4791,12 +4803,14 @@ function openMakeTest() {
     go.disabled = !q;
     // −/+ in place (no redraw, so a tap right after typing is not lost); sizes follow a typed count
     body.querySelectorAll('.mt-num').forEach(n => {
-      const inp = n.querySelector('.num-in'), c = inp.dataset.cat, cnt = inp.dataset.num === 'cnt';
-      const v = cnt ? st.counts[c] : st.points[c], max = cnt ? avail(c) : 100;
-      n.querySelector('[data-s$="-"]').disabled = v <= 0;
+      const inp = n.querySelector('.num-in'), c = inp.dataset.cat, k = inp.dataset.num;
+      const v = k === 'tot' ? q : k === 'cnt' ? st.counts[c] : st.points[c], max = k === 'tot' ? most() : k === 'cnt' ? avail(c) : 100;
+      if (inp !== document.activeElement) inp.value = v; // the total and the counts follow each other
+      n.querySelector('[data-s$="-"]').disabled = v <= (k === 'tot' ? 1 : 0);
       n.querySelector('[data-s$="+"]').disabled = v >= max;
     });
     body.querySelectorAll('.mt-sizes .mt-size').forEach(b => { const on = String(st.size) === b.dataset.n; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    body.querySelector('.mt-own').classList.toggle('on', typeof st.size === 'number' && !MT_SIZES.includes(st.size));
   };
   function draw() {
     const t = body.scrollTop, f = document.activeElement, key = f && f.dataset && body.contains(f) ? f.dataset.s + '|' + (f.dataset.cat || f.dataset.n || f.dataset.m || '') : '';
@@ -4805,19 +4819,37 @@ function openMakeTest() {
     if (key) { const [s1, s2] = key.split('|'); const b = [...body.querySelectorAll(`[data-s="${s1}"]`)].find(x => (x.dataset.cat || x.dataset.n || x.dataset.m || '') === s2); if (b && !b.disabled) b.focus({ preventScroll: true }); }
     sync();
   }
+  // a tap on the total selects it, so the new number replaces the old one; left empty — the old one comes back
+  let was = null;
+  body.addEventListener('focusin', e => {
+    if (!e.target.closest('[data-num="tot"]')) return;
+    was = { size: st.size, want: st.want, counts: { ...st.counts } };
+    setTimeout(() => { if (document.activeElement === e.target) e.target.setSelectionRange(0, 9); }, 0);
+  });
   body.addEventListener('input', e => {
     const inp = e.target.closest('.num-in');
     if (!inp) return;
+    if (inp.dataset.num === 'tot') {
+      const d = inp.value.replace(/\D/g, ''), v = d ? clamp(parseInt(d, 10), 0, most()) : 0;
+      if (d && String(v) !== inp.value) inp.value = String(v);
+      st.size = v; st.want = 0; spread(); sync();
+      return;
+    }
     const c = inp.dataset.cat, cnt = inp.dataset.num === 'cnt', max = cnt ? avail(c) : 100;
     const digits = inp.value.replace(/\D/g, '');
     const v = digits ? clamp(parseInt(digits, 10), 0, max) : 0;
-    if (cnt) { st.counts[c] = v; st.size = null; } else st.points[c] = v;
+    if (cnt) { st.counts[c] = v; st.size = null; st.want = 0; } else st.points[c] = v;
     if (digits && String(v) !== inp.value) inp.value = String(v);
     sync();
   });
   body.addEventListener('change', e => {
     const inp = e.target.closest('.num-in');
     if (!inp) return;
+    if (inp.dataset.num === 'tot') {
+      if (!st.size && was) { Object.assign(st, was); st.counts = { ...was.counts }; }
+      inp.value = String(totals()[0]);
+      return sync();
+    }
     inp.value = String(inp.dataset.num === 'cnt' ? st.counts[inp.dataset.cat] : st.points[inp.dataset.cat]);
     sync();
   });
